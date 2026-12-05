@@ -1,0 +1,615 @@
+{
+  "id": "09d4135c-64f7-4f8c-9bbe-fbd654724752",
+  "name": "Merge sort against insertion sort",
+  "kind": "COMPLEXITY",
+  "owner": "admin",
+  "createdAt": "2026-12-05T14:58:15.864Z",
+  "status": "COMPLETED",
+  "batchId": "c148b531-c6ff-4e1b-bddb-0107b945bb76",
+  "counts": {
+    "COMPLETED": 10
+  },
+  "repetitions": 3,
+  "warmUpRuns": 1,
+  "complete": true,
+  "basis": "EXECUTION_TIME",
+  "points": [
+    {
+      "position": 5,
+      "label": "sort.merge, n = 4,000",
+      "algorithm": "sort.merge",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": 4000,
+      "experimentId": "19f9ce65-7ad3-4542-82d8-7a2bc36c89c8",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 0.279759,
+      "medianTimeMs": 0.309314,
+      "timeCv": 0.11056278836048997,
+      "memoryBytes": 70936.0,
+      "memoryCv": 0.0
+    },
+    {
+      "position": 4,
+      "label": "sort.merge, n = 8,000",
+      "algorithm": "sort.merge",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": 8000,
+      "experimentId": "4b477c76-a11e-447d-8a6f-19ea3fb76656",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 0.514919,
+      "medianTimeMs": 0.535485,
+      "timeCv": 0.03222817690556846,
+      "memoryBytes": 134936.0,
+      "memoryCv": 0.0
+    },
+    {
+      "position": 3,
+      "label": "sort.merge, n = 16,000",
+      "algorithm": "sort.merge",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": 16000,
+      "experimentId": "1e0fe374-7ede-4617-a137-91e02e49ba46",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 1.686199,
+      "medianTimeMs": 1.695412,
+      "timeCv": 0.1418800830487304,
+      "memoryBytes": 262936.0,
+      "memoryCv": 0.0
+    },
+    {
+      "position": 2,
+      "label": "sort.merge, n = 32,000",
+      "algorithm": "sort.merge",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": 32000,
+      "experimentId": "964c9aff-9aad-42ab-b194-960ddb927ba9",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 2.35032,
+      "medianTimeMs": 2.780087,
+      "timeCv": 0.10993731861657081,
+      "memoryBytes": 518936.0,
+      "memoryCv": 0.0
+    },
+    {
+      "position": 1,
+      "label": "sort.merge, n = 64,000",
+      "algorithm": "sort.merge",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": 64000,
+      "experimentId": "4357f066-dcfc-48c5-a197-2526e129bb2b",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 5.96621,
+      "medianTimeMs": 22.131135,
+      "timeCv": 0.6105489931281822,
+      "memoryBytes": 1030936.0,
+      "memoryCv": 6.272056517715113e-05
+    },
+    {
+      "position": 10,
+      "label": "sort.insertion, n = 4,000",
+      "algorithm": "sort.insertion",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": 4000,
+      "experimentId": "72b0c034-dc7e-433f-a760-b7a67f0a57bd",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 0.794314,
+      "medianTimeMs": 0.809574,
+      "timeCv": 0.03177199455223727,
+      "memoryBytes": 38920.0,
+      "memoryCv": 0.0
+    },
+    {
+      "position": 9,
+      "label": "sort.insertion, n = 8,000",
+      "algorithm": "sort.insertion",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": 8000,
+      "experimentId": "09b744d1-ccda-4ece-9e83-4a32524455a1",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 3.063227,
+      "medianTimeMs": 3.151369,
+      "timeCv": 0.020849607450856,
+      "memoryBytes": 70920.0,
+      "memoryCv": 0.0
+    },
+    {
+      "position": 8,
+      "label": "sort.insertion, n = 16,000",
+      "algorithm": "sort.insertion",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": 16000,
+      "experimentId": "c3229ca3-a5b8-4b61-81a9-5dc655d48004",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 12.55693,
+      "medianTimeMs": 12.720076,
+      "timeCv": 0.025495328728013925,
+      "memoryBytes": 134920.0,
+      "memoryCv": 0.0
+    },
+    {
+      "position": 7,
+      "label": "sort.insertion, n = 32,000",
+      "algorithm": "sort.insertion",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": 32000,
+      "experimentId": "0a535d68-8196-4e49-baa8-3c4ab69088a1",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 53.162849,
+      "medianTimeMs": 53.416293,
+      "timeCv": 0.03686783768085587,
+      "memoryBytes": 262920.0,
+      "memoryCv": 0.0
+    },
+    {
+      "position": 6,
+      "label": "sort.insertion, n = 64,000",
+      "algorithm": "sort.insertion",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": 64000,
+      "experimentId": "bc5fff34-923f-45de-aa77-1b4447ad4f55",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 347.728819,
+      "medianTimeMs": 581.041031,
+      "timeCv": 0.3455053059770538,
+      "memoryBytes": 519328.0,
+      "memoryCv": 0.0003998490338610465
+    }
+  ],
+  "scaling": null,
+  "complexity": {
+    "algorithms": [
+      {
+        "algorithm": "sort.merge",
+        "displayName": "Merge sort",
+        "sizeDescription": "number of elements",
+        "sizeParameters": [
+          "size"
+        ],
+        "note": "Space: the sorted copy and one merge buffer of n elements",
+        "time": {
+          "declared": "N_LOG_N",
+          "declaredNotation": "O(n log n)",
+          "best": "N_LOG_N",
+          "bestNotation": "O(n log n)",
+          "measuredExponent": 1.1019556404305144,
+          "declaredExponent": 1.104017116007872,
+          "noise": 0.11056278836048997,
+          "verdict": "CONSISTENT",
+          "explanation": "From n = 4,000 to n = 64,000 (\u00d716), the time grew \u00d721.3; the measured exponent is 1.10, so doubling n multiplies it by about 2.15. This is consistent with the declared O(n log n) (over this range O(n log n), O(n log log n), O(n) fit equally well).",
+          "fits": [
+            {
+              "complexity": "N_LOG_N",
+              "notation": "O(n log n)",
+              "relativeError": 0.14560305359755804,
+              "expectedExponent": 1.104017116007872,
+              "indistinguishable": true
+            },
+            {
+              "complexity": "N_LOG_LOG_N",
+              "notation": "O(n log log n)",
+              "relativeError": 0.1571747065432611,
+              "expectedExponent": 1.0396465869068174,
+              "indistinguishable": true
+            },
+            {
+              "complexity": "LINEAR",
+              "notation": "O(n)",
+              "relativeError": 0.17508117246439753,
+              "expectedExponent": 1.0,
+              "indistinguishable": true
+            },
+            {
+              "complexity": "N_SQRT_N",
+              "notation": "O(n\u221an)",
+              "relativeError": 0.38142201078809346,
+              "expectedExponent": 1.5,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "SQUARE_ROOT",
+              "notation": "O(\u221an)",
+              "relativeError": 0.5049763216830788,
+              "expectedExponent": 0.5,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "QUADRATIC",
+              "notation": "O(n\u00b2)",
+              "relativeError": 0.6302491550748254,
+              "expectedExponent": 2.0,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "LOGARITHMIC",
+              "notation": "O(log n)",
+              "relativeError": 0.6604569818211333,
+              "expectedExponent": 0.10401711600787188,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "CONSTANT",
+              "notation": "O(1)",
+              "relativeError": 0.689086372242249,
+              "expectedExponent": 0.0,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "CUBIC",
+              "notation": "O(n\u00b3)",
+              "relativeError": 0.8029939530452331,
+              "expectedExponent": 3.0,
+              "indistinguishable": false
+            }
+          ]
+        },
+        "memory": {
+          "declared": "LINEAR",
+          "declaredNotation": "O(n)",
+          "best": "LINEAR",
+          "bestNotation": "O(n)",
+          "measuredExponent": 0.9665867287873917,
+          "declaredExponent": 1.0,
+          "noise": 0.0,
+          "verdict": "CONSISTENT",
+          "explanation": "From n = 4,000 to n = 64,000 (\u00d716), the allocated memory grew \u00d714.5; the measured exponent is 0.97, so doubling n multiplies it by about 1.95. This is consistent with the declared O(n) (over this range O(n), O(n log log n) fit equally well).",
+          "fits": [
+            {
+              "complexity": "LINEAR",
+              "notation": "O(n)",
+              "relativeError": 0.03439129511850142,
+              "expectedExponent": 1.0,
+              "indistinguishable": true
+            },
+            {
+              "complexity": "N_LOG_LOG_N",
+              "notation": "O(n log log n)",
+              "relativeError": 0.07144000043823424,
+              "expectedExponent": 1.0396465869068174,
+              "indistinguishable": true
+            },
+            {
+              "complexity": "N_LOG_N",
+              "notation": "O(n log n)",
+              "relativeError": 0.1313920082276056,
+              "expectedExponent": 1.104017116007872,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "SQUARE_ROOT",
+              "notation": "O(\u221an)",
+              "relativeError": 0.4021510647603425,
+              "expectedExponent": 0.5,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "N_SQRT_N",
+              "notation": "O(n\u221an)",
+              "relativeError": 0.44652994947392594,
+              "expectedExponent": 1.5,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "LOGARITHMIC",
+              "notation": "O(log n)",
+              "relativeError": 0.6074004596642224,
+              "expectedExponent": 0.10401711600787188,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "CONSTANT",
+              "notation": "O(1)",
+              "relativeError": 0.6454253085107802,
+              "expectedExponent": 0.0,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "QUADRATIC",
+              "notation": "O(n\u00b2)",
+              "relativeError": 0.6666812087096543,
+              "expectedExponent": 2.0,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "CUBIC",
+              "notation": "O(n\u00b3)",
+              "relativeError": 0.8179137323732636,
+              "expectedExponent": 3.0,
+              "indistinguishable": false
+            }
+          ]
+        }
+      },
+      {
+        "algorithm": "sort.insertion",
+        "displayName": "Insertion sort",
+        "sizeDescription": "number of elements",
+        "sizeParameters": [
+          "size"
+        ],
+        "note": "Average case of uniform data (about n\u00b2/4 comparisons and moves); sorted input is linear. Space: the sorted copy of n elements",
+        "time": {
+          "declared": "QUADRATIC",
+          "declaredNotation": "O(n\u00b2)",
+          "best": "QUADRATIC",
+          "bestNotation": "O(n\u00b2)",
+          "measuredExponent": 2.1665369219394917,
+          "declaredExponent": 2.0,
+          "noise": 0.03177199455223727,
+          "verdict": "CONSISTENT",
+          "explanation": "From n = 4,000 to n = 64,000 (\u00d716), the time grew \u00d7438; the measured exponent is 2.17, so doubling n multiplies it by about 4.49. This is consistent with the declared O(n\u00b2), the best fit.",
+          "fits": [
+            {
+              "complexity": "QUADRATIC",
+              "notation": "O(n\u00b2)",
+              "relativeError": 0.18072643275546887,
+              "expectedExponent": 2.0,
+              "indistinguishable": true
+            },
+            {
+              "complexity": "N_SQRT_N",
+              "notation": "O(n\u221an)",
+              "relativeError": 0.48070658367638935,
+              "expectedExponent": 1.5,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "CUBIC",
+              "notation": "O(n\u00b3)",
+              "relativeError": 0.5530622179994822,
+              "expectedExponent": 3.0,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "N_LOG_N",
+              "notation": "O(n log n)",
+              "relativeError": 0.638842866243649,
+              "expectedExponent": 1.104017116007872,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "N_LOG_LOG_N",
+              "notation": "O(n log log n)",
+              "relativeError": 0.6584248609727805,
+              "expectedExponent": 1.0396465869068174,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "LINEAR",
+              "notation": "O(n)",
+              "relativeError": 0.6699981304108998,
+              "expectedExponent": 1.0,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "SQUARE_ROOT",
+              "notation": "O(\u221an)",
+              "relativeError": 0.7654503551614819,
+              "expectedExponent": 0.5,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "LOGARITHMIC",
+              "notation": "O(log n)",
+              "relativeError": 0.8066210446075,
+              "expectedExponent": 0.10401711600787188,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "CONSTANT",
+              "notation": "O(1)",
+              "relativeError": 0.8154384449735733,
+              "expectedExponent": 0.0,
+              "indistinguishable": false
+            }
+          ]
+        },
+        "memory": {
+          "declared": "LINEAR",
+          "declaredNotation": "O(n)",
+          "best": "LINEAR",
+          "bestNotation": "O(n)",
+          "measuredExponent": 0.9366484241594959,
+          "declaredExponent": 1.0,
+          "noise": 0.0,
+          "verdict": "CONSISTENT",
+          "explanation": "From n = 4,000 to n = 64,000 (\u00d716), the allocated memory grew \u00d713.3; the measured exponent is 0.94, so doubling n multiplies it by about 1.91. This is consistent with the declared O(n) (over this range O(n), O(n log log n) fit equally well).",
+          "fits": [
+            {
+              "complexity": "LINEAR",
+              "notation": "O(n)",
+              "relativeError": 0.06408854981258165,
+              "expectedExponent": 1.0,
+              "indistinguishable": true
+            },
+            {
+              "complexity": "N_LOG_LOG_N",
+              "notation": "O(n log log n)",
+              "relativeError": 0.10007369658607784,
+              "expectedExponent": 1.0396465869068174,
+              "indistinguishable": true
+            },
+            {
+              "complexity": "N_LOG_N",
+              "notation": "O(n log n)",
+              "relativeError": 0.15808682371641547,
+              "expectedExponent": 1.104017116007872,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "SQUARE_ROOT",
+              "notation": "O(\u221an)",
+              "relativeError": 0.3774801316067538,
+              "expectedExponent": 0.5,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "N_SQRT_N",
+              "notation": "O(n\u221an)",
+              "relativeError": 0.46098184562865435,
+              "expectedExponent": 1.5,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "LOGARITHMIC",
+              "notation": "O(log n)",
+              "relativeError": 0.5914724315679911,
+              "expectedExponent": 0.10401711600787188,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "CONSTANT",
+              "notation": "O(1)",
+              "relativeError": 0.6314685649175229,
+              "expectedExponent": 0.0,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "QUADRATIC",
+              "notation": "O(n\u00b2)",
+              "relativeError": 0.6719177137824542,
+              "expectedExponent": 2.0,
+              "indistinguishable": false
+            },
+            {
+              "complexity": "CUBIC",
+              "notation": "O(n\u00b3)",
+              "relativeError": 0.8188021598773622,
+              "expectedExponent": 3.0,
+              "indistinguishable": false
+            }
+          ]
+        }
+      }
+    ],
+    "comparison": [
+      {
+        "size": 4000,
+        "timeMs": {
+          "sort.merge": 0.279759,
+          "sort.insertion": 0.794314
+        },
+        "fastest": "sort.merge",
+        "slowest": "sort.insertion",
+        "ratio": 2.839279522732066
+      },
+      {
+        "size": 8000,
+        "timeMs": {
+          "sort.merge": 0.514919,
+          "sort.insertion": 3.063227
+        },
+        "fastest": "sort.merge",
+        "slowest": "sort.insertion",
+        "ratio": 5.948949252212484
+      },
+      {
+        "size": 16000,
+        "timeMs": {
+          "sort.merge": 1.686199,
+          "sort.insertion": 12.55693
+        },
+        "fastest": "sort.merge",
+        "slowest": "sort.insertion",
+        "ratio": 7.446884976209806
+      },
+      {
+        "size": 32000,
+        "timeMs": {
+          "sort.merge": 2.35032,
+          "sort.insertion": 53.162849
+        },
+        "fastest": "sort.merge",
+        "slowest": "sort.insertion",
+        "ratio": 22.619408846454952
+      },
+      {
+        "size": 64000,
+        "timeMs": {
+          "sort.merge": 5.96621,
+          "sort.insertion": 347.728819
+        },
+        "fastest": "sort.merge",
+        "slowest": "sort.insertion",
+        "ratio": 58.28303378526736
+      }
+    ]
+  },
+  "findings": [
+    {
+      "severity": "NOTE",
+      "title": "Warm-up and estimator",
+      "text": "The first run of every experiment warms up the JVM (class loading, just-in-time compilation) and is not analysed. Of the 3 measured runs after it, the fastest is analysed: other processes, garbage collection and the operating system only ever add time, so the fastest run is the least disturbed measurement."
+    },
+    {
+      "severity": "INFO",
+      "title": "Merge sort: time",
+      "text": "From n = 4,000 to n = 64,000 (\u00d716), the time grew \u00d721.3; the measured exponent is 1.10, so doubling n multiplies it by about 2.15. This is consistent with the declared O(n log n) (over this range O(n log n), O(n log log n), O(n) fit equally well)."
+    },
+    {
+      "severity": "INFO",
+      "title": "Merge sort: memory",
+      "text": "From n = 4,000 to n = 64,000 (\u00d716), the allocated memory grew \u00d714.5; the measured exponent is 0.97, so doubling n multiplies it by about 1.95. This is consistent with the declared O(n) (over this range O(n), O(n log log n) fit equally well)."
+    },
+    {
+      "severity": "INFO",
+      "title": "Insertion sort: time",
+      "text": "From n = 4,000 to n = 64,000 (\u00d716), the time grew \u00d7438; the measured exponent is 2.17, so doubling n multiplies it by about 4.49. This is consistent with the declared O(n\u00b2), the best fit."
+    },
+    {
+      "severity": "INFO",
+      "title": "Insertion sort: memory",
+      "text": "From n = 4,000 to n = 64,000 (\u00d716), the allocated memory grew \u00d713.3; the measured exponent is 0.94, so doubling n multiplies it by about 1.91. This is consistent with the declared O(n) (over this range O(n), O(n log log n) fit equally well)."
+    },
+    {
+      "severity": "NOTE",
+      "title": "What memory means",
+      "text": "Memory is the heap Core's computation allocated (allocated_memory): its working memory and result, not the input, which is prepared before the computation. Memory freed and reallocated counts again, so it can exceed the space in use at any moment."
+    },
+    {
+      "severity": "INFO",
+      "title": "Growth ranking",
+      "text": "Measured time exponents, slowest-growing first: Merge sort 1.10, Insertion sort 2.17."
+    },
+    {
+      "severity": "INFO",
+      "title": "At the largest common size",
+      "text": "At n = 64,000, sort.merge took 5.97 ms and sort.insertion took 348 ms: 58.3\u00d7 as long."
+    },
+    {
+      "severity": "WARNING",
+      "title": "Noisy measurements",
+      "text": "Repeated runs of sort.merge, n = 64,000 differ by 61% (coefficient of variation). The machine was probably busy; the fastest run is used, but treat small differences with care."
+    }
+  ],
+  "computedAt": "2026-12-05T14:58:25.425716283Z"
+}

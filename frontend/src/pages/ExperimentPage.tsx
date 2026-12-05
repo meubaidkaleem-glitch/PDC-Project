@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { Copy, Download, FileText, RotateCcw, Square, Trash2 } from 'lucide-react';
+import { Copy, Download, FileText, RotateCcw, Square, Trash2, TrendingUp } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, ApiError } from '../api/client';
 import { useApi, useEventStream, useThrottled } from '../api/hooks';
@@ -88,6 +88,7 @@ export function ExperimentPage() {
           {active && <Button variant="danger" onClick={() => void act('cancel')}><Square className="h-4 w-4" aria-hidden />Cancel</Button>}
           <Button onClick={() => void act('rerun')}><RotateCcw className="h-4 w-4" aria-hidden />Run again</Button>
           <Link to={`/tasks/new?from=${s.id}`} className="text-sm text-blue-700 hover:underline dark:text-blue-400">Copy and edit</Link>
+          <Link to={`/studies?kind=SCALING&from=${s.id}`} className="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline dark:text-blue-400"><TrendingUp className="h-4 w-4" aria-hidden />Scaling study</Link>
           {!active && <Link to={`/reports?experiment=${s.id}`} className="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline dark:text-blue-400"><FileText className="h-4 w-4" aria-hidden />Report</Link>}
           {!active && <Button variant="ghost" onClick={() => void act('delete')} aria-label="Delete experiment"><Trash2 className="h-4 w-4" aria-hidden /></Button>}
         </>} />

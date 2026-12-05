@@ -591,3 +591,149 @@ export interface Template {
   task: TaskDraft;
   createdAt: string;
 }
+
+// Scaling and complexity studies (docs/studies.md)
+
+export type StudyKind = 'SCALING' | 'COMPLEXITY';
+export type FindingSeverity = 'INFO' | 'NOTE' | 'WARNING';
+export type GrowthVerdict = 'CONSISTENT' | 'GROWS_FASTER' | 'GROWS_SLOWER' | 'INSUFFICIENT_DATA';
+
+/** A new study: SCALING takes task (and levels), COMPLEXITY takes algorithms (and sizes). */
+export interface CreateStudy {
+  name: string;
+  kind: StudyKind;
+  task?: TaskDraft;
+  levels?: number[];
+  includeSequential?: boolean;
+  algorithms?: string[];
+  sizes?: Record<string, number[]>;
+  parameters?: Record<string, Record<string, unknown>>;
+  repetitions?: number;
+}
+
+/** One experiment of a study with its measurements (the fastest measured run is analysed). */
+export interface StudyPointResult {
+  position: number;
+  label: string;
+  algorithm: string;
+  mode: ExecutionMode;
+  level: number | null;
+  size: number | null;
+  experimentId: string | null;
+  status: string;
+  completedRuns: number;
+  repetitions: number;
+  timeMs: number | null;
+  medianTimeMs: number | null;
+  timeCv: number | null;
+  memoryBytes: number | null;
+  memoryCv: number | null;
+}
+
+export interface Finding {
+  severity: FindingSeverity;
+  title: string;
+  text: string;
+}
+
+export interface ScalingPoint {
+  p: number;
+  timeMs: number;
+  speedup: number;
+  efficiency: number;
+  karpFlatt: number | null;
+  amdahlSpeedup: number | null;
+}
+
+export interface ScalingFit {
+  baselineMs: number;
+  points: ScalingPoint[];
+  serialFraction: number | null;
+  maxSpeedup: number | null;
+  fitError: number | null;
+  bestP: number;
+  bestSpeedup: number;
+  efficientUpTo: number | null;
+  trend: 'STEADY' | 'RISING' | 'FALLING' | null;
+  superlinear: boolean;
+}
+
+export interface ScalingAnalysis {
+  mode: ExecutionMode;
+  unit: 'threads' | 'workers';
+  baseline: 'SEQUENTIAL' | 'ONE' | null;
+  baselineMs: number | null;
+  localCores: number;
+  fit: ScalingFit | null;
+}
+
+export interface ClassFit {
+  complexity: string;
+  notation: string;
+  relativeError: number;
+  expectedExponent: number;
+  indistinguishable: boolean;
+}
+
+/** A measured series (time or memory) against the declared complexity. */
+export interface GrowthSeries {
+  declared: string;
+  declaredNotation: string;
+  best: string | null;
+  bestNotation: string | null;
+  measuredExponent: number | null;
+  declaredExponent: number | null;
+  noise: number;
+  verdict: GrowthVerdict;
+  explanation: string;
+  fits: ClassFit[];
+}
+
+export interface AlgorithmGrowth {
+  algorithm: string;
+  displayName: string;
+  sizeDescription: string;
+  sizeParameters: string[];
+  note: string | null;
+  time: GrowthSeries;
+  memory: GrowthSeries | null;
+}
+
+export interface SizeComparison {
+  size: number;
+  timeMs: Record<string, number>;
+  fastest: string;
+  slowest: string;
+  ratio: number;
+}
+
+export interface StudyView {
+  id: string;
+  name: string;
+  kind: StudyKind;
+  owner: string;
+  createdAt: string;
+  status: BatchView['status'];
+  batchId: string | null;
+  counts: Record<string, number>;
+  repetitions: number;
+  warmUpRuns: number;
+  complete: boolean;
+  basis: ComparisonBasis;
+  points: StudyPointResult[];
+  scaling: ScalingAnalysis | null;
+  complexity: { algorithms: AlgorithmGrowth[]; comparison: SizeComparison[] } | null;
+  findings: Finding[];
+  computedAt: string;
+}
+
+export interface StudySummary {
+  id: string;
+  name: string;
+  kind: StudyKind;
+  owner: string;
+  createdAt: string;
+  status: BatchView['status'];
+  experiments: number;
+  subject: string;
+}

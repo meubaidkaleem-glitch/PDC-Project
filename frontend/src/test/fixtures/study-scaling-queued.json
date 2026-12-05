@@ -1,0 +1,113 @@
+{
+  "id": "27c96893-243a-4676-adb5-0f5eb0021276",
+  "name": "Matrix multiplication on 1 to 4 threads",
+  "kind": "SCALING",
+  "owner": "admin",
+  "createdAt": "2026-12-05T14:58:16.115Z",
+  "status": "QUEUED",
+  "batchId": "bad039f3-578e-43ef-97fb-2ea9bcbed51c",
+  "counts": {
+    "QUEUED": 4
+  },
+  "repetitions": 3,
+  "warmUpRuns": 1,
+  "complete": false,
+  "basis": "EXECUTION_TIME",
+  "points": [
+    {
+      "position": 1,
+      "label": "Sequential",
+      "algorithm": "matrix.multiply",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": null,
+      "experimentId": "ae419ce8-7164-4c75-8f75-6bcccda81b60",
+      "status": "QUEUED",
+      "completedRuns": 0,
+      "repetitions": 3,
+      "timeMs": null,
+      "medianTimeMs": null,
+      "timeCv": null,
+      "memoryBytes": null,
+      "memoryCv": null
+    },
+    {
+      "position": 2,
+      "label": "1 thread",
+      "algorithm": "matrix.multiply",
+      "mode": "MULTITHREADED_CPU",
+      "level": 1,
+      "size": null,
+      "experimentId": "a84d21a8-24d0-4a75-99d9-e261c7e6ba65",
+      "status": "QUEUED",
+      "completedRuns": 0,
+      "repetitions": 3,
+      "timeMs": null,
+      "medianTimeMs": null,
+      "timeCv": null,
+      "memoryBytes": null,
+      "memoryCv": null
+    },
+    {
+      "position": 3,
+      "label": "2 threads",
+      "algorithm": "matrix.multiply",
+      "mode": "MULTITHREADED_CPU",
+      "level": 2,
+      "size": null,
+      "experimentId": "dacc64a5-6d66-4350-a919-66181c18feae",
+      "status": "QUEUED",
+      "completedRuns": 0,
+      "repetitions": 3,
+      "timeMs": null,
+      "medianTimeMs": null,
+      "timeCv": null,
+      "memoryBytes": null,
+      "memoryCv": null
+    },
+    {
+      "position": 4,
+      "label": "4 threads",
+      "algorithm": "matrix.multiply",
+      "mode": "MULTITHREADED_CPU",
+      "level": 4,
+      "size": null,
+      "experimentId": "5b519d66-c8ed-4c87-8843-101522abd05c",
+      "status": "QUEUED",
+      "completedRuns": 0,
+      "repetitions": 3,
+      "timeMs": null,
+      "medianTimeMs": null,
+      "timeCv": null,
+      "memoryBytes": null,
+      "memoryCv": null
+    }
+  ],
+  "scaling": {
+    "mode": "MULTITHREADED_CPU",
+    "unit": "threads",
+    "baseline": null,
+    "baselineMs": null,
+    "localCores": 4,
+    "fit": null
+  },
+  "complexity": null,
+  "findings": [
+    {
+      "severity": "NOTE",
+      "title": "Provisional",
+      "text": "Not every experiment has finished; the analysis covers the points measured so far and will change."
+    },
+    {
+      "severity": "NOTE",
+      "title": "Warm-up and estimator",
+      "text": "The first run of every experiment warms up the JVM (class loading, just-in-time compilation) and is not analysed. Of the 3 measured runs after it, the fastest is analysed: other processes, garbage collection and the operating system only ever add time, so the fastest run is the least disturbed measurement."
+    },
+    {
+      "severity": "NOTE",
+      "title": "No speedup yet",
+      "text": "A speedup needs the baseline (the sequential run) and at least one level to have completed."
+    }
+  ],
+  "computedAt": "2026-12-05T14:58:16.144739435Z"
+}

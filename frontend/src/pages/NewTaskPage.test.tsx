@@ -55,6 +55,15 @@ describe('NewTaskPage', () => {
     }
   });
 
+  it("shows Core's declared complexity and links to a complexity study of the algorithm", async () => {
+    backend();
+    renderApp('/tasks/new');
+    await chooseMatrixMultiplication();
+    expect(screen.getByText(/Core declares time/)).toHaveTextContent('Core declares time O(n³) and space O(n²)');
+    expect(screen.getByRole('link', { name: 'Measure it in a complexity study' }))
+      .toHaveAttribute('href', '/studies?kind=COMPLEXITY&algorithms=matrix.multiply');
+  });
+
   it('analyses the task, shows the advice, and submits the chosen mode', async () => {
     const { requests } = backend();
     renderApp('/tasks/new');

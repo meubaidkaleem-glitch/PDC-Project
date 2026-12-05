@@ -1,0 +1,164 @@
+{
+  "id": "27c96893-243a-4676-adb5-0f5eb0021276",
+  "name": "Matrix multiplication on 1 to 4 threads",
+  "kind": "SCALING",
+  "owner": "admin",
+  "createdAt": "2026-12-05T14:58:16.115Z",
+  "status": "COMPLETED",
+  "batchId": "bad039f3-578e-43ef-97fb-2ea9bcbed51c",
+  "counts": {
+    "COMPLETED": 4
+  },
+  "repetitions": 3,
+  "warmUpRuns": 1,
+  "complete": true,
+  "basis": "EXECUTION_TIME",
+  "points": [
+    {
+      "position": 1,
+      "label": "Sequential",
+      "algorithm": "matrix.multiply",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": null,
+      "experimentId": "ae419ce8-7164-4c75-8f75-6bcccda81b60",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 120.591061,
+      "medianTimeMs": 131.869078,
+      "timeCv": 0.08988432744138411,
+      "memoryBytes": 2104232.0,
+      "memoryCv": 0.0
+    },
+    {
+      "position": 2,
+      "label": "1 thread",
+      "algorithm": "matrix.multiply",
+      "mode": "MULTITHREADED_CPU",
+      "level": 1,
+      "size": null,
+      "experimentId": "a84d21a8-24d0-4a75-99d9-e261c7e6ba65",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 145.214711,
+      "medianTimeMs": 161.776578,
+      "timeCv": 0.09845089356701547,
+      "memoryBytes": 4207240.0,
+      "memoryCv": 7.605878583557231e-06
+    },
+    {
+      "position": 3,
+      "label": "2 threads",
+      "algorithm": "matrix.multiply",
+      "mode": "MULTITHREADED_CPU",
+      "level": 2,
+      "size": null,
+      "experimentId": "dacc64a5-6d66-4350-a919-66181c18feae",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 73.435289,
+      "medianTimeMs": 100.95649,
+      "timeCv": 0.20802638120848405,
+      "memoryBytes": 4212104.0,
+      "memoryCv": 7.597095630340521e-06
+    },
+    {
+      "position": 4,
+      "label": "4 threads",
+      "algorithm": "matrix.multiply",
+      "mode": "MULTITHREADED_CPU",
+      "level": 4,
+      "size": null,
+      "experimentId": "5b519d66-c8ed-4c87-8843-101522abd05c",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 35.083323,
+      "medianTimeMs": 38.999094,
+      "timeCv": 0.06220776490539458,
+      "memoryBytes": 4221992.0,
+      "memoryCv": 1.1577518371710747e-05
+    }
+  ],
+  "scaling": {
+    "mode": "MULTITHREADED_CPU",
+    "unit": "threads",
+    "baseline": "SEQUENTIAL",
+    "baselineMs": 120.591061,
+    "localCores": 4,
+    "fit": {
+      "baselineMs": 120.591061,
+      "points": [
+        {
+          "p": 1,
+          "timeMs": 145.214711,
+          "speedup": 0.8304328133807325,
+          "efficiency": 0.8304328133807325,
+          "karpFlatt": null,
+          "amdahlSpeedup": 1.0
+        },
+        {
+          "p": 2,
+          "timeMs": 73.435289,
+          "speedup": 1.6421404837121292,
+          "efficiency": 0.8210702418560646,
+          "karpFlatt": 0.21792259544013803,
+          "amdahlSpeedup": 1.8102285777905252
+        },
+        {
+          "p": 4,
+          "timeMs": 35.083323,
+          "speedup": 3.4372759102665387,
+          "efficiency": 0.8593189775666347,
+          "karpFlatt": 0.05457074191151423,
+          "amdahlSpeedup": 3.0429854743507376
+        }
+      ],
+      "serialFraction": 0.10483285068955232,
+      "maxSpeedup": 9.538994632144066,
+      "fitError": 0.14756909690581702,
+      "bestP": 4,
+      "bestSpeedup": 3.4372759102665387,
+      "efficientUpTo": 4,
+      "trend": "FALLING",
+      "superlinear": false
+    }
+  },
+  "complexity": null,
+  "findings": [
+    {
+      "severity": "NOTE",
+      "title": "Warm-up and estimator",
+      "text": "The first run of every experiment warms up the JVM (class loading, just-in-time compilation) and is not analysed. Of the 3 measured runs after it, the fastest is analysed: other processes, garbage collection and the operating system only ever add time, so the fastest run is the least disturbed measurement."
+    },
+    {
+      "severity": "INFO",
+      "title": "Best speedup",
+      "text": "3.44\u00d7 with 4 threads against the sequential run (121 ms \u2192 35.1 ms), an efficiency of 86%."
+    },
+    {
+      "severity": "INFO",
+      "title": "Efficiency",
+      "text": "Efficiency stays at or above 50% up to the largest level measured (4 threads)."
+    },
+    {
+      "severity": "INFO",
+      "title": "Amdahl's law",
+      "text": "Fitting Amdahl's law gives a serial fraction f = 10.5%, which means a speedup of at most 9.5\u00d7 however many threads are added. The model's speedups differ from the measured ones by 15% (RMS)."
+    },
+    {
+      "severity": "NOTE",
+      "title": "Karp\u2013Flatt metric",
+      "text": "The experimentally determined serial fraction falls from 0.218 at 2 threads to 0.055 at 4 threads, usually because each share of the data fits better in cache as the share gets smaller."
+    },
+    {
+      "severity": "WARNING",
+      "title": "Noisy measurements",
+      "text": "Repeated runs of 2 threads differ by 21% (coefficient of variation). The machine was probably busy; the fastest run is used, but treat small differences with care."
+    }
+  ],
+  "computedAt": "2026-12-05T14:58:25.442191505Z"
+}

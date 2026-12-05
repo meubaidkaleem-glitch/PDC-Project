@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ChevronLeft, Lock, Sparkles } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import { useApi } from '../api/hooks';
@@ -218,6 +218,7 @@ export function NewTaskPage() {
                 </div>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{a.description}</p>
                 <p className="mt-2 text-xs text-slate-500">Verification: {a.verificationMethod}</p>
+                {a.complexity && <p className="mt-1 text-xs text-slate-500">Time {a.complexity.timeNotation} · space {a.complexity.spaceNotation}</p>}
               </button>
             ))}
           </div>
@@ -233,6 +234,16 @@ export function NewTaskPage() {
             <h2 className="text-lg font-semibold">{algorithm.displayName}</h2>
             <span className="font-mono text-xs text-slate-500">{algorithm.id} {algorithm.version}</span>
           </div>
+          {algorithm.complexity && (
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Core declares time <span className="font-medium">{algorithm.complexity.timeNotation}</span> and
+              space <span className="font-medium">{algorithm.complexity.spaceNotation}</span>, where n is
+              the {algorithm.complexity.sizeDescription}.{' '}
+              <Link to={`/studies?kind=COMPLEXITY&algorithms=${encodeURIComponent(algorithm.id)}`} className="text-blue-700 hover:underline dark:text-blue-400">
+                Measure it in a complexity study
+              </Link>
+            </p>
+          )}
           {algorithm.limitations.length > 0 && advanced && (
             <Notice tone="gray"><span className="font-medium">Core's documented limitations:</span> {algorithm.limitations.join(' ')}</Notice>
           )}

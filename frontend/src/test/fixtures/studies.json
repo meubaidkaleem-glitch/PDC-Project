@@ -1,0 +1,22 @@
+[
+  {
+    "id": "27c96893-243a-4676-adb5-0f5eb0021276",
+    "name": "Matrix multiplication on 1 to 4 threads",
+    "kind": "SCALING",
+    "owner": "admin",
+    "createdAt": "2026-12-05T14:58:16.115Z",
+    "status": "COMPLETED",
+    "experiments": 4,
+    "subject": "matrix.multiply"
+  },
+  {
+    "id": "09d4135c-64f7-4f8c-9bbe-fbd654724752",
+    "name": "Merge sort against insertion sort",
+    "kind": "COMPLEXITY",
+    "owner": "admin",
+    "createdAt": "2026-12-05T14:58:15.864Z",
+    "status": "COMPLETED",
+    "experiments": 10,
+    "subject": "sort.merge, sort.insertion"
+  }
+]

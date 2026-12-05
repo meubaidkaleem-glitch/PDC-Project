@@ -15,6 +15,8 @@ import { ReportsPage } from './pages/ReportsPage';
 import { FaultLabPage } from './pages/FaultLabPage';
 import { BatchesPage, BatchPage } from './pages/BatchesPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { StudiesPage } from './pages/StudiesPage';
+import { StudyPage } from './pages/StudyPage';
 
 export function AppRoutes() {
   const { session } = useAuth();
@@ -31,6 +33,8 @@ export function AppRoutes() {
         <Route path="/batches/:id" element={<BatchPage />} />
         <Route path="/workers" element={<WorkersPage />} />
         <Route path="/topology" element={<TopologyPage />} />
+        <Route path="/studies" element={<StudiesPage />} />
+        <Route path="/studies/:id" element={<StudyPage />} />
         <Route path="/analysis" element={<AnalysisPage />} />
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/fault-lab" element={<FaultLabPage />} />
