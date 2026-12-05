@@ -413,8 +413,9 @@ public class StudyService {
                     .get(MEMORY)).filter(v -> v != null && v >= 0).mapToDouble(Double::doubleValue).toArray());
             points.add(new PointResult(p.position(), p.label(), p.algorithm(), p.mode(), p.level(), p.size(),
                     e == null ? null : e.getId(), e == null ? "DELETED" : e.getStatus().name(), done.size(),
-                    definition.repetitions(), time == null ? null : time.median(), time == null ? null : time.cv(),
-                    memory == null ? null : memory.median(), memory == null ? null : memory.cv()));
+                    definition.repetitions(), time == null ? null : time.min(), time == null ? null : time.median(),
+                    time == null ? null : time.cv(), memory == null ? null : memory.min(),
+                    memory == null ? null : memory.cv()));
         }
         if (definition.kind() == StudyKind.COMPLEXITY) {
             points.sort(Comparator.comparingInt((PointResult p) -> definition.algorithms().indexOf(p.algorithm()))
@@ -431,9 +432,11 @@ public class StudyService {
                 .forEach(p -> findings.add(new Finding("WARNING", p.label() + " " + p.status().toLowerCase(
                         Locale.ROOT), "This point has no measurement and is left out of the analysis.")));
         if (definition.warmUpRuns() > 0) {
-            findings.add(new Finding("NOTE", "Warm-up", "The first run of every experiment warms up the JVM (class "
-                    + "loading, just-in-time compilation) and is not analysed; the analysis uses the median of the "
-                    + definition.repetitions() + " run" + (definition.repetitions() == 1 ? "" : "s") + " after it."));
+            findings.add(new Finding("NOTE", "Warm-up and estimator", "The first run of every experiment warms up "
+                    + "the JVM (class loading, just-in-time compilation) and is not analysed. Of the "
+                    + definition.repetitions() + " measured run" + (definition.repetitions() == 1 ? "" : "s")
+                    + " after it, the fastest is analysed: other processes, garbage collection and the operating "
+                    + "system only ever add time, so the fastest run is the least disturbed measurement."));
         }
         if (!coreTime) {
             findings.add(new Finding("NOTE", "Wall time", "Not every run reports Core's execution time, so the "
@@ -668,8 +671,8 @@ public class StudyService {
                 .max(Comparator.comparingDouble(PointResult::timeCv))
                 .ifPresent(p -> findings.add(new Finding("WARNING", "Noisy measurements", String.format(
                         Locale.ROOT, "Repeated runs of %s differ by %.0f%% (coefficient of variation). "
-                                + "The machine was probably busy; the median is used, but treat small differences "
-                                + "with care.", p.label(), 100 * p.timeCv()))));
+                                + "The machine was probably busy; the fastest run is used, but treat small "
+                                + "differences with care.", p.label(), 100 * p.timeCv()))));
     }
 
     private StudyDefinition definition(Study study) {

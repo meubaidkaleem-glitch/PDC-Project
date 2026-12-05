@@ -632,11 +632,11 @@ abstract class ApplicationIntegrationTest {
     }
 
     @Test
-    void complexityStudiesCompareMeasuredGrowthWithTheDeclaredComplexity() {
+    void complexityStudiesCompareMeasuredGrowthWithTheDeclaredComplexity() throws IOException {
         List<Integer> sizes = List.of(4_000, 8_000, 16_000, 32_000);
         Response created = alice.post("/api/v1/studies", Map.of("name", "Sorting growth", "kind", "COMPLEXITY",
                 "algorithms", List.of("sort.merge", "sort.insertion"),
-                "sizes", Map.of("sort.merge", sizes, "sort.insertion", sizes), "repetitions", 2));
+                "sizes", Map.of("sort.merge", sizes, "sort.insertion", sizes), "repetitions", 3));
         assertEquals(202, created.status(), created.body());
         assertEquals(8, created.json().path("points").size());
         JsonNode study = awaitStudy(alice, created.json().path("id").stringValue());
@@ -644,7 +644,7 @@ abstract class ApplicationIntegrationTest {
         assertEquals("COMPLETED", study.path("status").stringValue(), study.toString());
         assertEquals("EXECUTION_TIME", study.path("basis").stringValue());
         study.path("points").forEach(p -> {
-            assertEquals(2, p.path("completedRuns").asInt(), p.toString());
+            assertEquals(3, p.path("completedRuns").asInt(), p.toString());
             assertTrue(p.path("timeMs").asDouble() > 0, p.toString());
         });
 
@@ -669,6 +669,23 @@ abstract class ApplicationIntegrationTest {
         assertTrue(titles.containsAll(Set.of("Insertion sort: time", "Merge sort: time", "Growth ranking",
                 "At the largest common size", "What memory means")), titles.toString());
 
+        String id = study.path("id").stringValue();
+        try (PDDocument document = Loader.loadPDF(alice.bytes("/api/v1/studies/" + id + "/report?format=pdf"))) {
+            String text = new PDFTextStripper().getText(document);
+            for (String expected : List.of("Study report: Sorting growth", "Findings", "Growth",
+                    "Times at common sizes", "Insertion sort (sort.insertion)", "Fits as well as the best",
+                    "Method", "Experiments")) {
+                assertTrue(text.contains(expected), expected + " missing from the study report: " + text);
+            }
+        }
+        // The CSV starts with a byte order mark, for spreadsheet programs.
+        String csv = alice.get("/api/v1/studies/" + id + "/report?format=csv").body().replace("﻿", "");
+        assertEquals(9, csv.strip().split("\n").length, csv);
+        assertTrue(csv.startsWith("study_id,study_kind,position,label,algorithm"), csv);
+        assertEquals(id, alice.get("/api/v1/studies/" + id + "/report?format=json").json().path("study")
+                .path("id").stringValue());
+        assertEquals(404, anotherUser().get("/api/v1/studies/" + id + "/report?format=pdf").status());
+
         assertEquals(404, anotherUser().get("/api/v1/studies/" + study.path("id").stringValue()).status());
         assertTrue(alice.get("/api/v1/studies").body().contains(study.path("id").stringValue()));
 
@@ -688,7 +705,7 @@ abstract class ApplicationIntegrationTest {
     }
 
     @Test
-    void scalingStudiesMeasureSpeedupAgainstTheSequentialRun() {
+    void scalingStudiesMeasureSpeedupAgainstTheSequentialRun() throws IOException {
         Response threads = alice.post("/api/v1/studies", Map.of("name", "Primes on threads", "kind", "SCALING",
                 "task", draft("primes.count", Map.of("upperBound", 3_000_000), "MULTITHREADED_CPU"),
                 "levels", List.of(1, 2), "repetitions", 1));
@@ -703,6 +720,16 @@ abstract class ApplicationIntegrationTest {
         assertTrue(points.get(1).path("speedup").asDouble() > 0 && points.get(1).path("karpFlatt").isNumber());
         assertTrue(scaling.path("fit").path("serialFraction").isNumber(), scaling.toString());
         assertTrue(study.toString().contains("Best speedup"), study.toString());
+        try (PDDocument document = Loader.loadPDF(alice.bytes("/api/v1/studies/" + study.path("id").stringValue()
+                + "/report?format=pdf"))) {
+            String text = new PDFTextStripper().getText(document);
+            for (String expected : List.of("Scaling study of primes.count, threads", "Speedup against the number of "
+                    + "threads", "Karp-Flatt", "Ideal (speedup = threads)")) {
+                assertTrue(text.contains(expected), expected + " missing from the study report: " + text);
+            }
+        }
+        String csv = alice.get("/api/v1/studies/" + study.path("id").stringValue() + "/report?format=csv").body();
+        assertTrue(csv.lines().skip(2).allMatch(l -> l.split(",", -1)[17].length() > 0), "speedups: " + csv);
 
         // Without levels, a distributed study uses 1, 2, ... up to the workers that can run the task.
         Response workers = alice.post("/api/v1/studies", Map.of("name", "Primes on workers", "kind", "SCALING",

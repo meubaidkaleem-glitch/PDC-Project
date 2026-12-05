@@ -20,7 +20,7 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 
 /**
  * A small flowing layout on A4 pages with PDFBox: headings, wrapped paragraphs, key-value lists, tables that repeat
- * their header on a new page, and horizontal bar charts. Text is set in the standard Helvetica and Courier fonts;
+ * their header on a new page, horizontal bar charts, and line charts on linear or logarithmic axes. Text is set in the standard Helvetica and Courier fonts;
  * characters they cannot encode (outside Windows-1252) are replaced by '?', which {@code docs/reports.md} states.
  */
 final class PdfReport {
@@ -34,6 +34,9 @@ final class PdfReport {
     private static final Color RULE = new Color(0xe2, 0xe8, 0xf0);
     private static final Color HEADER_FILL = new Color(0xf1, 0xf5, 0xf9);
     private static final Color BAR = new Color(0x2a, 0x78, 0xd6);
+    /** Series colours of line charts, in order. */
+    private static final Color[] SERIES = {BAR, new Color(0xe8, 0x71, 0x0a), new Color(0x1a, 0x9e, 0x5c),
+        new Color(0x8b, 0x5c, 0xf6), new Color(0xd9, 0x3f, 0x3f), new Color(0x0f, 0x9f, 0xb5)};
 
     private final PDDocument document = new PDDocument();
     private final PDFont regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
@@ -222,6 +225,206 @@ final class PdfReport {
             y -= 10;
         }
         y -= 6;
+    }
+
+    /**
+     * A series of a line chart.
+     *
+     * @param name legend label
+     * @param points {x, y} pairs
+     * @param dashed whether the line is dashed (a model rather than a measurement); a dashed series has no markers
+     */
+    record Series(String name, List<double[]> points, boolean dashed) {
+    }
+
+    /**
+     * A line chart with a legend. Points that a logarithmic axis cannot show (zero or negative) are left out.
+     *
+     * @param title caption above the chart
+     * @param series the series, coloured in order
+     * @param logX whether the x axis is logarithmic
+     * @param logY whether the y axis is logarithmic
+     * @param xLabel x axis label
+     * @param yLabel y axis label
+     * @param xFormat formats x tick labels
+     * @param yFormat formats y tick labels
+     */
+    void lineChart(String title, List<Series> series, boolean logX, boolean logY, String xLabel, String yLabel,
+            java.util.function.DoubleFunction<String> xFormat, java.util.function.DoubleFunction<String> yFormat) {
+        List<List<double[]>> shown = new ArrayList<>();
+        double minX = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY;
+        double minY = Double.POSITIVE_INFINITY;
+        double maxY = Double.NEGATIVE_INFINITY;
+        for (Series s : series) {
+            List<double[]> kept = s.points().stream().filter(p -> Double.isFinite(p[0]) && Double.isFinite(p[1])
+                    && (!logX || p[0] > 0) && (!logY || p[1] > 0)).sorted((a, b) -> Double.compare(a[0], b[0]))
+                    .toList();
+            shown.add(kept);
+            for (double[] p : kept) {
+                minX = Math.min(minX, p[0]);
+                maxX = Math.max(maxX, p[0]);
+                minY = Math.min(minY, p[1]);
+                maxY = Math.max(maxY, p[1]);
+            }
+        }
+        if (minX > maxX) {
+            return;
+        }
+        if (!logY) {
+            minY = Math.min(0, minY);
+        }
+        double[] xRange = range(minX, maxX, logX);
+        double[] yRange = range(minY, maxY, logY);
+        float plotHeight = 165;
+        float axisWidth = 52;
+        float legendRows = (float) Math.ceil(series.size() / 3.0);
+        ensure(plotHeight + 70 + legendRows * 12);
+        lines(title, regular, 9.5f, INK, 0);
+        y -= 16;
+        float left = MARGIN + axisWidth;
+        float width = WIDTH - axisWidth - 8;
+        float top = y;
+        float bottom = y - plotHeight;
+        content(c -> {
+            c.setStrokingColor(RULE);
+            c.setLineWidth(0.75f);
+            c.addRect(left, bottom, width, plotHeight);
+            c.stroke();
+        });
+        for (double tick : ticks(xRange, logX)) {
+            float x = left + (float) (position(tick, xRange, logX) * width);
+            line(x, bottom, x, bottom - 3, MUTED, 0.5f);
+            String label = xFormat.apply(tick);
+            text(label, regular, 7.5f, x - width(safe(label, regular), regular, 7.5f) / 2, bottom - 12, MUTED);
+        }
+        for (double tick : ticks(yRange, logY)) {
+            float ty = bottom + (float) (position(tick, yRange, logY) * plotHeight);
+            line(left, ty, left + width, ty, RULE, 0.5f);
+            String label = yFormat.apply(tick);
+            text(label, regular, 7.5f, left - 4 - width(safe(label, regular), regular, 7.5f), ty - 2.5f, MUTED);
+        }
+        for (int i = 0; i < series.size(); i++) {
+            List<double[]> points = shown.get(i);
+            Color color = SERIES[i % SERIES.length];
+            boolean dashed = series.get(i).dashed();
+            float[] xs = new float[points.size()];
+            float[] ys = new float[points.size()];
+            for (int k = 0; k < points.size(); k++) {
+                xs[k] = left + (float) (position(points.get(k)[0], xRange, logX) * width);
+                ys[k] = bottom + (float) (position(points.get(k)[1], yRange, logY) * plotHeight);
+            }
+            content(c -> {
+                c.setStrokingColor(color);
+                c.setNonStrokingColor(color);
+                c.setLineWidth(dashed ? 1f : 1.5f);
+                if (dashed) {
+                    c.setLineDashPattern(new float[] {4, 3}, 0);
+                }
+                for (int k = 0; k < xs.length; k++) {
+                    if (k == 0) {
+                        c.moveTo(xs[k], ys[k]);
+                    } else {
+                        c.lineTo(xs[k], ys[k]);
+                    }
+                }
+                if (xs.length > 1) {
+                    c.stroke();
+                }
+                c.setLineDashPattern(new float[] {}, 0);
+                if (!dashed) {
+                    for (int k = 0; k < xs.length; k++) {
+                        c.addRect(xs[k] - 2, ys[k] - 2, 4, 4);
+                    }
+                    c.fill();
+                }
+            });
+        }
+        String xCaption = xLabel + (logX ? " (log scale)" : "");
+        text(xCaption, regular, 8, left + width / 2 - width(safe(xCaption, regular), regular, 8) / 2, bottom - 24,
+                INK);
+        String yCaption = yLabel + (logY ? " (log scale)" : "");
+        text(yCaption, regular, 8, MARGIN, top + 4, MUTED);
+        y = bottom - 38;
+        float x = left;
+        for (int i = 0; i < series.size(); i++) {
+            Color color = SERIES[i % SERIES.length];
+            String name = safe(series.get(i).name(), regular);
+            float entry = 22 + width(name, regular, 8) + 14;
+            if (x + entry > MARGIN + WIDTH && x > left) {
+                x = left;
+                y -= 12;
+            }
+            float lx = x;
+            float ly = y;
+            boolean dashed = series.get(i).dashed();
+            content(c -> {
+                c.setStrokingColor(color);
+                c.setLineWidth(1.5f);
+                if (dashed) {
+                    c.setLineDashPattern(new float[] {4, 3}, 0);
+                }
+                c.moveTo(lx, ly + 3);
+                c.lineTo(lx + 16, ly + 3);
+                c.stroke();
+                c.setLineDashPattern(new float[] {}, 0);
+            });
+            text(name, regular, 8, lx + 20, ly, INK);
+            x += entry;
+        }
+        y -= 16;
+    }
+
+    private static double[] range(double min, double max, boolean log) {
+        if (log) {
+            double low = Math.log10(min);
+            double high = Math.log10(max);
+            if (high - low < 1e-9) {
+                low -= 0.5;
+                high += 0.5;
+            }
+            double pad = (high - low) * 0.06;
+            return new double[] {low - pad, high + pad};
+        }
+        if (max - min < 1e-12) {
+            max = min + (min == 0 ? 1 : Math.abs(min));
+        }
+        double pad = (max - min) * 0.06;
+        return new double[] {min < 0 ? min - pad : Math.max(0, min - pad), max + pad};
+    }
+
+    private static double position(double value, double[] range, boolean log) {
+        double v = log ? Math.log10(value) : value;
+        return (v - range[0]) / (range[1] - range[0]);
+    }
+
+    /** Tick values: powers of ten (with 2 and 5 when the range is short) on a log axis, round steps otherwise. */
+    static List<Double> ticks(double[] range, boolean log) {
+        List<Double> ticks = new ArrayList<>();
+        if (log) {
+            int first = (int) Math.floor(range[0]);
+            int last = (int) Math.ceil(range[1]);
+            double[] multiples = range[1] - range[0] <= 2 ? new double[] {1, 2, 5} : new double[] {1};
+            for (int e = first; e <= last; e++) {
+                for (double m : multiples) {
+                    double value = m * Math.pow(10, e);
+                    double lg = Math.log10(value);
+                    if (lg >= range[0] && lg <= range[1]) {
+                        ticks.add(value);
+                    }
+                }
+            }
+            return ticks;
+        }
+        double span = range[1] - range[0];
+        double raw = span / 5;
+        double magnitude = Math.pow(10, Math.floor(Math.log10(raw)));
+        double step = raw / magnitude < 1.5 ? magnitude : raw / magnitude < 3.5 ? 2 * magnitude
+                : raw / magnitude < 7.5 ? 5 * magnitude : 10 * magnitude;
+        for (double v = Math.ceil(range[0] / step) * step; v <= range[1] + step * 1e-9; v += step) {
+            ticks.add(Math.abs(v) < step * 1e-9 ? 0 : v);
+        }
+        return ticks;
     }
 
     /**

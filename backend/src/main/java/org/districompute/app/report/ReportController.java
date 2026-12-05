@@ -71,6 +71,18 @@ public class ReportController {
     }
 
     /**
+     * The findings report of a study.
+     *
+     * @param id study id
+     * @param format pdf, csv or json
+     * @return the file
+     */
+    @GetMapping("/api/v1/studies/{id}/report")
+    public ResponseEntity<byte[]> study(@PathVariable String id, @RequestParam(defaultValue = "pdf") String format) {
+        return download(reports.study(id, ReportFormat.parse(format)));
+    }
+
+    /**
      * The experiment history with the history page's filters, as CSV or JSON.
      *
      * @param format csv or json

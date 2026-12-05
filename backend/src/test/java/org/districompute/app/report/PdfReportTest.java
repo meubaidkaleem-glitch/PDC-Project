@@ -50,4 +50,29 @@ class PdfReportTest {
             assertTrue(text.contains("Experiment ?? ? done"), text);
         }
     }
+
+    @Test
+    void drawsLineChartsOnLogarithmicAndLinearAxes() throws Exception {
+        assertEquals(List.of(1.0, 10.0, 100.0, 1000.0, 10000.0), PdfReport.ticks(new double[] {-0.1, 4.2}, true));
+        assertEquals(List.of(1.0, 2.0, 5.0, 10.0, 20.0), PdfReport.ticks(new double[] {-0.05, 1.4}, true));
+        assertEquals(List.of(0.0, 2.0, 4.0, 6.0, 8.0), PdfReport.ticks(new double[] {0, 8.5}, false));
+
+        PdfReport pdf = new PdfReport("Study report", "Complexity", "footer", new GregorianCalendar());
+        pdf.lineChart("Median time", List.of(
+                new PdfReport.Series("Merge sort", List.of(new double[] {4000, 0.4}, new double[] {32000, 5}), false),
+                new PdfReport.Series("Insertion sort", List.of(new double[] {4000, 2}, new double[] {32000, 270},
+                        new double[] {64000, 0}), false),
+                new PdfReport.Series("Model", List.of(new double[] {4000, 1}, new double[] {32000, 64}), true)),
+                true, true, "Number of elements", "Milliseconds", v -> String.valueOf((long) v), v -> v + " ms");
+        pdf.lineChart("Empty", List.of(new PdfReport.Series("none", List.of(), false)), true, true, "x", "y",
+                String::valueOf, String::valueOf);
+        try (PDDocument document = Loader.loadPDF(pdf.finish())) {
+            String text = new PDFTextStripper().getText(document);
+            for (String expected : List.of("Median time", "Merge sort", "Insertion sort", "Model",
+                    "Number of elements (log scale)", "10000")) {
+                assertTrue(text.contains(expected), expected + " missing: " + text);
+            }
+            assertTrue(!text.contains("Empty"), "a chart without points is left out");
+        }
+    }
 }

@@ -35,6 +35,8 @@ import org.districompute.app.persistence.AppUser;
 import org.districompute.app.persistence.Experiment;
 import org.districompute.app.security.AuditService;
 import org.districompute.app.security.CurrentUser;
+import org.districompute.app.study.StudyService;
+import org.districompute.app.study.StudyViews.StudyView;
 import org.districompute.app.system.ComponentVersions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
@@ -42,7 +44,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 /**
- * Builds experiment reports, comparison reports and history exports as PDF, CSV or JSON ({@code docs/reports.md}).
+ * Builds experiment reports, comparison reports, study reports and history exports as PDF, CSV or JSON
+ * ({@code docs/reports.md}).
  * Reports are generated on request from stored data and not kept; generating one is audited.
  */
 @Service
@@ -57,6 +60,7 @@ public class ReportService {
     private final ExperimentAccess access;
     private final ExperimentService experiments;
     private final AnalysisService analysis;
+    private final StudyService studies;
     private final CurrentUser currentUser;
     private final AuditService audit;
     private final JsonSupport json;
@@ -64,11 +68,12 @@ public class ReportService {
     private final String version;
 
     ReportService(ExperimentAccess access, ExperimentService experiments, AnalysisService analysis,
-            CurrentUser currentUser, AuditService audit, JsonSupport json, Clock clock,
+            StudyService studies, CurrentUser currentUser, AuditService audit, JsonSupport json, Clock clock,
             @Value("${districompute.version:0.1.0-SNAPSHOT}") String version) {
         this.access = access;
         this.experiments = experiments;
         this.analysis = analysis;
+        this.studies = studies;
         this.currentUser = currentUser;
         this.audit = audit;
         this.json = json;
@@ -129,6 +134,27 @@ public class ReportService {
                 "format=" + format.extension() + " experiments=" + String.join(",", request.experimentIds()), null);
         return new ReportFile("districompute-comparison-" + STAMP.format(now) + "." + format.extension(), format,
                 content);
+    }
+
+    /**
+     * The findings report of a study.
+     *
+     * @param id study id
+     * @param format format
+     * @return the file
+     */
+    public ReportFile study(String id, ReportFormat format) {
+        StudyView study = studies.get(id);
+        Instant now = clock.instant();
+        byte[] content = switch (format) {
+            case JSON -> json(ordered("report", "study", "generatedAt", now, "generatedBy", username(),
+                    "versions", versions(), "study", study));
+            case CSV -> StudyReports.csv(study);
+            case PDF -> StudyReports.pdf(study, footer(now), calendar(now), now);
+        };
+        audit.record(username(), "REPORT_GENERATED", "STUDY", id, "format=" + format.extension(), null);
+        return new ReportFile("districompute-study-" + id.substring(0, Math.min(8, id.length())) + "-"
+                + STAMP.format(now) + "." + format.extension(), format, content);
     }
 
     /**

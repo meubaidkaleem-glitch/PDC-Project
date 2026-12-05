@@ -29,7 +29,7 @@ public final class StudyViews {
      * @param algorithms complexity: the algorithms to compare (each must declare its complexity)
      * @param sizes complexity: sizes per algorithm (default: the sizes Core suggests)
      * @param parameters complexity: other parameters per algorithm (default: Core's defaults)
-     * @param repetitions measured runs per experiment (default 3), after one warm-up run; the median is analysed
+     * @param repetitions measured runs per experiment (default 3), after one warm-up run; the fastest is analysed
      */
     public record CreateStudy(
             @NotBlank @Size(max = 160) String name,
@@ -89,14 +89,17 @@ public final class StudyViews {
      * @param status the experiment's status
      * @param completedRuns completed measured runs (warm-up runs excluded)
      * @param repetitions measured runs requested
-     * @param timeMs median of Core's execution time (or wall time, see the basis), or {@code null}
+     * @param timeMs the fastest measured run's time, which the analysis uses: Core's execution time (or wall
+     *        time, see the basis), or {@code null}
+     * @param medianTimeMs the median of the measured runs' times, or {@code null}
      * @param timeCv coefficient of variation of the times, or {@code null} with fewer than two runs
-     * @param memoryBytes median bytes allocated by the computation (Core's {@code allocated_memory}), or {@code null}
+     * @param memoryBytes the fewest bytes a measured run's computation allocated (Core's {@code allocated_memory}),
+     *        or {@code null}
      * @param memoryCv coefficient of variation of the allocated bytes
      */
     public record PointResult(int position, String label, String algorithm, String mode, Integer level, Long size,
-            String experimentId, String status, int completedRuns, int repetitions, Double timeMs, Double timeCv,
-            Double memoryBytes, Double memoryCv) {
+            String experimentId, String status, int completedRuns, int repetitions, Double timeMs,
+            Double medianTimeMs, Double timeCv, Double memoryBytes, Double memoryCv) {
     }
 
     /**
