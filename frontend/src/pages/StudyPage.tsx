@@ -53,8 +53,11 @@ export function StudyPage() {
         description={<span className="flex flex-wrap items-center gap-2">
           <StatusBadge status={s.status} />
           <Badge tone="violet">{s.kind === 'SCALING' ? 'scaling study' : 'complexity study'}</Badge>
-          <span>{s.points.length} experiments · {s.repetitions} measured run{s.repetitions === 1 ? '' : 's'} each after {s.warmUpRuns} warm-up run{s.warmUpRuns === 1 ? '' : 's'}</span>
-          <span>· by {s.owner} on {formatDate(s.createdAt)}</span>
+          {/* One text run, so that wrapping never leaves a separator at the start of a line. */}
+          <span>
+            {s.points.length} experiments · {s.repetitions} measured run{s.repetitions === 1 ? '' : 's'} each after {s.warmUpRuns} warm-up
+            run{s.warmUpRuns === 1 ? '' : 's'} · by {s.owner} on {formatDate(s.createdAt)}
+          </span>
         </span>}
         actions={<>
           {active && <Button variant="danger" busy={cancelling} onClick={() => void cancel()}><Square className="h-4 w-4" aria-hidden />Cancel the study</Button>}
