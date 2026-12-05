@@ -13,14 +13,17 @@ how, and what is limited. Every result quoted here was produced while writing it
 
 | Component | Path | Pinned commit | Branch | How it is used |
 |---|---|---|---|---|
-| DistriCompute-Core | `components/core` | `f269bf68e735df4cadf4e573792853b86efb2705` | `feature/core-engine` | Algorithm registry and schemas, validation, workload analysis, local execution, verification, results and digests |
-| DistriCompute-Distributed | `components/distributed` | `fc5f20e487d341c4ebef45edf205056b091a71ee` | `feature/distributed-engine` | Embedded coordinator (all modes run through `Coordinator.submit`), advice, events, worker registry and administration; worker processes from its jar |
+| DistriCompute-Core | `components/core` | `19eba4a4b293cd8f10a75ac3cf7f71885ef9a499` | `feature/core-engine` | Algorithm registry and schemas, declared complexities, validation, workload analysis, local execution, verification, results and digests |
+| DistriCompute-Distributed | `components/distributed` | `a84964c7554406c2489d4816b00e536091f1b816` | `feature/distributed-engine` | Embedded coordinator (all modes run through `Coordinator.submit`), advice, events, worker registry and administration; worker processes from its jar |
 
 Both are Git submodules built by the root Maven reactor with their own quality gates and unchanged POMs. The
 application contains no copy of their source and no reimplementation of their algorithms or networking. Two
 additive changes were requested from Distributed, made in its own branch with tests and documentation, and pinned
 here ([integration.md](integration.md) §4): delivery of result values to the application (`ResultSink`) and worker
-deactivation, activation and removal. Core needed no change.
+deactivation, activation and removal. Core needed no change for the first version; for image processing and
+studies it gained declared time and space complexities, `image.mandelbrot`, `image.filter` and `sort.insertion` in
+its own branch, with tests, and Distributed merged that Core commit so that workers run the new algorithms
+([integration.md](integration.md) §2).
 
 ## 2. What was built
 
@@ -43,13 +46,16 @@ deactivation, activation and removal. Core needed no change.
 | Interface | Pages A–J of the specification: overview, new task, advisor, live monitor, workers, topology, performance analysis, history, reports, settings; plus batches and the fault lab; beginner and advanced levels; light and dark themes; phone width | [user-guide.md](user-guide.md) |
 | Security | Session login with CSRF protection, roles, BCrypt, login throttling, rate and workload limits, owner-only access with 404, secrets from environment or owner-only files, audit log, CSP | [security.md](security.md) |
 | Deployment | Images for the application and the worker, Docker Compose with MySQL and scalable workers, smoke test | [deployment.md](deployment.md), [configuration.md](configuration.md) |
+| Image processing | Mandelbrot rendering and image filters run by Core; pictures uploaded as PNG, JPEG, GIF or BMP (checked against Core's limits from the header before decoding); image results stored, shown and downloaded as PNG | [user-guide.md](user-guide.md) |
+| Studies | Scaling studies (speedup, efficiency, Karp–Flatt metric, Amdahl's serial fraction fitted by least squares) and complexity studies (up to six algorithms at growing sizes; measured time and allocated memory compared with the complexity Core declares; verdict, exponents, head to head); findings in plain words; charts; PDF, CSV and JSON reports; one-click scaling study from any experiment | [studies.md](studies.md) |
 | Standalone packages | Windows and Linux packages with a bundled Java runtime, embedded H2 database and two local workers: unzip and double-click, nothing to install; built, tested without Java and released by CI | [standalone.md](standalone.md) |
 
 ### Partial or limited
 
 | Item | State |
 |---|---|
-| Task categories | Matrix, numerical and data-processing algorithms are available because Core implements them (10 algorithms). Image/signal processing and custom simulations are listed as unavailable: Core has no such algorithms, and the application does not implement computations itself. Monte Carlo estimation is available under numerical methods |
+| Task categories | Matrix, numerical, data-processing and image-processing algorithms are available because Core implements them (13 algorithms). Scientific simulations and custom algorithms are listed as unavailable: Core has none, and the application does not implement computations itself. Monte Carlo estimation is available under numerical methods |
+| Studies | Measurements belong to the machine that made them and to its load; a growth class is decided only when the measurements separate it from its neighbours, otherwise the study says it cannot tell ([studies.md](studies.md) §8). Memory is the allocation Core measures, not the peak in use |
 | Execution modes | GPU and hybrid execution are shown as unavailable with the components' reasons; no component implements them |
 | Resuming runs | Runs interrupted by a restart of the application are marked failed and can be run again; they are not resumed (the coordinator's state is in memory) |
 | Fault lab | Workers are threads of the application process; operating-system process crashes are covered by the end-to-end tests instead |
@@ -75,6 +81,21 @@ All of the following were run on 2026-11-24 on a 4-core Linux machine with JDK 2
 | Stress check of cancellation | 25 batches cancelled right after creation, against MySQL | All answered 202, no deadlock, no run submitted after cancellation |
 | Fault lab, all scenarios, seed 7 | Through the API and in the integration tests | Six `RECOVERED`, two `UNAFFECTED`, every result equal to the fault-free reference |
 | Browser checks | Chromium against the packaged jar, MySQL and two worker processes | Every page in light and dark themes and at 390 px width; PDF reports rendered and inspected |
+
+**Image processing and studies (2026-12-05).** The suites were run again for these features, locally and in CI run
+[47535435905](https://github.com/meubaidkaleem-glitch/PDC-Project/actions/runs/47535435905) on commit `082ad70`
+(2 cores per job):
+
+| Suite | Result |
+|---|---|
+| Backend (`./mvnw verify -pl backend -Pwith-frontend`) | 94 tests, 0 failures: 23 integration on MySQL, 24 on H2 with the standalone profile, 3 persistence, 44 unit. New: a picture uploaded and filtered with its result stored as PNG; a complexity study of merge sort against insertion sort whose exponents separate the classes; a scaling study whose Amdahl figures agree with its superlinear flag; validation of study requests; `StudyMathTest` (11 tests of the growth and scaling fits on constructed data, including noise, ties, too few points and superlinear speedups) |
+| Frontend (`npm test`) | 75 tests in 19 files, 0 failures; typecheck and build pass. New: picture upload and its size check, image results, the complexity link of the new-task page, the studies list and both study forms with what the backend rejects, both study pages from recorded studies, and the study helpers |
+| End-to-end (`scripts/e2e.sh`) | 7 tests, 0 failures (1.3 min in CI). New in `04-studies`: a complexity study of merge sort against insertion sort through the interface (insertion sort's measured exponent above 1.5 and at least 0.4 above merge sort's; PDF report downloaded); an experiment turned into a scaling study with one click; a 48 × 32 PNG uploaded, inverted on threads and shown at its real size, served as `image/png` |
+| Component suites at the pinned commits | Core 169 tests, Distributed 134 tests, 0 failures |
+| Browser checks | Chromium against the packaged jar in the standalone mode: both study pages, the studies list, picture upload and image results in the light theme, a complexity study in the dark theme, the studies list and both study pages at 390 px width (no horizontal overflow), no console errors ([screenshots](screenshots/) 17–23); the charts' series colours checked for contrast against both backgrounds (where light-theme contrast is low, the same numbers are in tables next to the chart) |
+
+The Compose job of that run failed before building anything: Maven Central answered `429 Too Many Requests` while
+the job resolved a plugin. The job was run again unchanged (see section 6).
 
 CI (`.github/workflows/application-ci.yml`) runs the frontend job, the backend job (with the interface in the jar),
 the end-to-end job, the Compose smoke test and the component suites; section 6 records the run for the final
@@ -115,6 +136,17 @@ Found by running the application, by its tests or by CI, and fixed with a test w
 12. In the standalone mode H2 closed the database in its own shutdown hook before the application had stopped
     (found by the package test's console check).
 
+13. A scaling level only slightly faster than the baseline divided by p (one thread 1.4% faster than the sequential
+    run, within the noise of repeated runs) was reported as superlinear; that suppressed the Amdahl finding while the
+    answer still carried a serial fraction. Superlinear now needs an efficiency above 110%, and a superlinear series
+    has no Amdahl figures (found while measuring; a unit test for each side of the margin).
+14. The image filter's choice of filter was under "More parameters" at the beginner level, so a beginner could not
+    choose what is computed (found by the end-to-end test of picture uploads). Choices among values are now shown to
+    beginners; tuning parameters (seed, block size, tolerance, distribution) stay advanced.
+15. Chart defects seen in screenshots of the study pages: the legend overlapped the axis label, a zero tick read
+    "0.000 ms", memory ticks fell on odd byte counts instead of round KiB or MiB, and the legend order differed
+    from the drawing order; the study header's "·" separator could begin a line when the header wrapped.
+
 Known open issues: none that make a result wrong or a page fail. Limitations are in section 5.
 
 ## 5. Limitations and risks
@@ -128,7 +160,9 @@ Known open issues: none that make a result wrong or a page fail. Limitations are
 - **No resumption after restart**, one application instance, coordinator state in memory.
 - **Login throttling** is in memory and per user name and address.
 - **PDF text** uses the standard fonts: characters outside Windows-1252 become `?` (CSV and JSON keep them).
-- **Interface bundle** is one 854 kB JavaScript file (248 kB compressed); no code splitting.
+- **Studies measure one machine.** A study's numbers hold for the machine and load it ran on; levels above the
+  server's processors share cores; times under about 2 ms are dominated by timer resolution ([studies.md](studies.md) §8).
+- **Interface bundle** is one 911 kB JavaScript file (259 kB compressed); no code splitting.
 - **Security in production** depends on the operator adding HTTPS, keeping the worker port private or using TLS,
   and protecting the secrets ([security.md](security.md) §8).
 - **Standalone packages** run everything on one computer: their distributed runs use two workers on the same

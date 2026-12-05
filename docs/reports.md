@@ -10,6 +10,7 @@ the rest of the API: users see their own experiments, administrators all; others
 | One experiment | `GET /api/v1/experiments/{id}/report?format=` | PDF, CSV, JSON |
 | A comparison | `GET /api/v1/analysis/report?ids=a,b,...&baseline=&basis=&format=` | PDF, CSV, JSON |
 | The experiment history | `GET /api/v1/experiments/export?format=&status=&algorithm=&mode=&category=&search=&from=&to=&batch=&mine=` | CSV, JSON |
+| A study | `GET /api/v1/studies/{id}/report?format=` | PDF, CSV, JSON |
 
 Downloads are GET requests, so a plain link downloads them with the session cookie. They answer
 `Content-Disposition: attachment` with a file name such as `districompute-experiment-03fa983d-20261124-125407.pdf`,
@@ -40,6 +41,23 @@ The same computation as `POST /api/v1/analysis/compare` ([analysis.md](analysis.
   minimum, maximum and coefficient of variation on the basis, the wall, execution and waiting medians, speedup and
   its range, efficiency and its basis, result digest, one column per breakdown phase and per further measurement.
 - **JSON**: the comparison as the API returns it, with versions, time and user.
+
+### Study report
+
+The same analysis as `GET /api/v1/studies/{id}` ([studies.md](studies.md)), computed when the report is generated; a
+study whose experiments are still running is marked provisional.
+
+- **PDF**: the study's summary (kind, status, experiments, repetitions and warm-up, time basis), the findings by
+  severity (warnings first), then for a scaling study the speedup chart (measured, ideal and Amdahl's law) on a
+  logarithmic axis of threads or workers, the time per level, and a table of time, speedup, efficiency, Karp–Flatt
+  metric and Amdahl's prediction per level; for a complexity study the time and the allocated memory against n on
+  log-log axes, a summary of the verdicts, the times at the sizes all algorithms share, and per algorithm its
+  declared classes, its measurements and the fit of every growth class. Last come the experiments and the method.
+- **CSV**: one row per experiment: `study_id`, `study_kind`, `position`, `label`, `algorithm`, `mode`, `level`,
+  `size`, `experiment_id`, `status`, `completed_runs`, `repetitions`, `time_ms` (the fastest measured run, which the
+  analysis uses), `median_time_ms`, `time_cv`, `memory_bytes`, `memory_cv`, and for scaling studies `speedup`,
+  `efficiency`, `karp_flatt` and `amdahl_speedup`.
+- **JSON**: the study as the API returns it, with versions, time and user.
 
 ### History export
 

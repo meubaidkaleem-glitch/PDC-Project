@@ -1,7 +1,7 @@
 # DistriCompute
 
 DistriCompute is an adaptive heterogeneous computing platform: users submit computational workloads (linear
-algebra, numerical methods, data processing), see how the workload can be executed (sequentially, on several
+algebra, numerical methods, data processing, image processing), see how the workload can be executed (sequentially, on several
 threads, or across independent worker machines), run it, watch it live, and compare and report the measured
 performance.
 
@@ -31,14 +31,18 @@ nothing has to be installed. The window shows the address and the password for t
 
 ## What it does
 
-- Run a task from Core's catalog (matrix operations, numerical methods, data processing) with generated, pasted or
-  uploaded data, sequentially, on threads or on worker machines; Core validates it first.
+- Run a task from Core's catalog (matrix operations, numerical methods, data processing, image processing) with
+  generated, pasted or uploaded data, including pictures, sequentially, on threads or on worker machines; Core
+  validates it first. Image results are shown as pictures and downloaded as PNG.
 - See the advisor's recommendation for the task with its reasons and the basis of every estimate, and record why
   when you choose otherwise.
 - Watch runs live (partitions, attempts, workers, events), read verified results and every measurement.
 - Compare experiments: speedup, efficiency, variation, time breakdown, with the caveats that apply; run benchmark
   batches one experiment after another.
-- Download experiment and comparison reports as PDF, CSV or JSON.
+- Run studies: a **scaling study** measures a task on 1, 2, 4, … threads or workers (speedup, efficiency,
+  Karp–Flatt, Amdahl's serial fraction); a **complexity study** measures up to six algorithms at growing sizes and
+  checks their time and memory growth against the complexity Core declares. Both explain their findings in words.
+- Download experiment, comparison and study reports as PDF, CSV or JSON.
 - Manage worker processes; for administrators, a fault lab on an isolated coordinator, settings and users.
 
 ## Quick start with Docker Compose
@@ -101,7 +105,8 @@ checks the Docker Compose deployment. [docs/testing.md](docs/testing.md) describ
 | [docs/advisor.md](docs/advisor.md) | How execution strategies are assessed, estimate basis and confidence, overrides |
 | [docs/metrics.md](docs/metrics.md) | Every stored metric: name, unit, source, definition |
 | [docs/analysis.md](docs/analysis.md) | Comparison: basis, baseline, speedup, efficiency, breakdown, compatibility checks |
-| [docs/reports.md](docs/reports.md) | Experiment and comparison reports, history export: contents and formats |
+| [docs/studies.md](docs/studies.md) | Scaling and complexity studies: how they run, the analysis, findings, API, an example |
+| [docs/reports.md](docs/reports.md) | Experiment, comparison and study reports, history export: contents and formats |
 | [docs/fault-lab.md](docs/fault-lab.md) | Fault lab: isolation, scenarios, outcome, measured behaviour |
 | [docs/batches-and-templates.md](docs/batches-and-templates.md) | Templates and batches run in order |
 | [docs/testing.md](docs/testing.md) | Test suites, what they cover, how to run them, CI |

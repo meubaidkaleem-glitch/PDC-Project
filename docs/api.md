@@ -74,7 +74,7 @@ events (`TASK_PROGRESS`, `ATTEMPT_PROGRESS`) are streamed but not stored, so the
 | Method and path | Purpose |
 |---|---|
 | `GET /categories` | The six task categories with their algorithm counts; categories without Core algorithms have `available: false` |
-| `GET /algorithms?category=` | Core's algorithms with parameter schemas, result type, verification method, limitations and every mode with `executable` and a reason |
+| `GET /algorithms?category=` | Core's algorithms with parameter schemas, result type, verification method, limitations, every mode with `executable` and a reason, and the declared `complexity` (what n is, the parameters it sets, time and space class with notation, a note and suggested sizes; `null` if Core declares none) |
 | `GET /algorithms/{id}` | One algorithm |
 
 ### Task definition (nothing is executed)
@@ -179,6 +179,7 @@ see (404).
 | `GET /experiments/{id}/report?format=pdf\|csv\|json` | Report of one experiment |
 | `GET /analysis/report?ids=&baseline=&basis=&format=pdf\|csv\|json` | Report of a comparison |
 | `GET /experiments/export?format=csv\|json&<history filters>` | The experiment history, at most 5,000 rows |
+| `GET /studies/{id}/report?format=pdf\|csv\|json` | Report of a scaling or complexity study |
 
 Downloads (`Content-Disposition: attachment`, `Cache-Control: no-store`), audited; see [reports.md](reports.md).
 
@@ -204,6 +205,18 @@ See [fault-lab.md](fault-lab.md).
 | `GET /batches`, `GET /batches/{id}`, `POST /batches/{id}/cancel` | Batches with their experiments in order; cancellation |
 
 See [batches-and-templates.md](batches-and-templates.md).
+
+### Studies
+
+| Method and path | Purpose |
+|---|---|
+| `POST /studies` | Plan, validate and submit a scaling study (`kind: SCALING`, a `task` in `MULTITHREADED_CPU` or `DISTRIBUTED_CPU`, optional `levels` and `includeSequential`) or a complexity study (`kind: COMPLEXITY`, up to six `algorithms` with optional `sizes` and `parameters` each), with `repetitions` (1 to 10, default 3) after one warm-up run; 202 with the study. Nothing is submitted unless the whole study is valid |
+| `GET /studies?limit=` | The user's studies (administrators: everyone's), newest first |
+| `GET /studies/{id}` | The study with every point's measurements, the scaling or complexity analysis and the findings, computed from its experiments now |
+| `POST /studies/{id}/cancel` | Cancel the study's unfinished experiments |
+
+Errors: `NOT_PARALLEL`, `NO_WORKERS`, `TOO_FEW`, `UNKNOWN_ALGORITHM`, `NO_COMPLEXITY`, `INVALID_SIZES`,
+`SIZE_PARAMETER`, `STUDY_TOO_LARGE` (400 with violations), another user's study (404). See [studies.md](studies.md).
 
 ### Settings
 

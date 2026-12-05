@@ -1,8 +1,9 @@
 # User guide
 
-DistriCompute runs computations (matrix operations, numerical methods, data processing) sequentially, on several
-threads, or on worker machines, measures them, and compares the strategies. Everything the interface shows comes
-from the server: measured values, the runtime's events, Core's analysis. Estimates are always labelled as such.
+DistriCompute runs computations (matrix operations, numerical methods, data processing, image processing)
+sequentially, on several threads, or on worker machines, measures them, and compares the strategies and the
+algorithms. Everything the interface shows comes from the server: measured values, the runtime's events, Core's
+analysis. Estimates are always labelled as such.
 
 ## 1. Signing in and finding your way
 
@@ -18,7 +19,8 @@ recent activity and the median times measured per mode. It updates live.
 1. **New task** → choose a category, then an algorithm. Categories without an algorithm in DistriCompute-Core are
    shown as not available.
 2. **Input and parameters.** Generated data needs only its size (and optionally a seed for reproducibility). "Use my
-   data" lets you paste numbers or upload CSV or text files; matrix sizes are filled in from the file. Polynomials
+   data" lets you paste numbers or upload CSV or text files; matrix sizes are filled in from the file. The image
+   filter takes a picture (PNG, JPEG, GIF or BMP) instead, whose width and height fill the form. Polynomials
    are typed as expressions (`3x^2 - 2x + 1`) and parsed, never executed. Core checks everything; problems appear
    next to the field.
 3. **Execution.** Choose the mode: sequential, parallel (threads) or distributed (workers). GPU and hybrid execution
@@ -47,7 +49,7 @@ marks its structural preference as unconfirmed.
   workers, and the assignment timeline: one row per worker slot, one bar per attempt (hover for the scheduler's
   reason).
 - **Results:** Core's verification (method and outcome), the digest, the stored value with a preview and a download
-  (CSV for matrices and arrays, JSON otherwise).
+  (CSV for matrices and arrays, PNG for images, which are shown as the picture itself, JSON otherwise).
 - **Metrics:** wall time per run and statistics over completed runs for every measurement (median, minimum, maximum,
   standard deviation). With one run the variation is unknown; repetitions show it.
 - **Events:** the runtime's and the application's events, oldest first.
@@ -66,12 +68,19 @@ Actions: cancel a running experiment, run it again, copy it into a new task, dow
 - **Batches** run one task in several modes and thread counts, one experiment after another so they do not compete,
   with the same repetitions. The batch page links to the comparison of its completed experiments
   ([batches-and-templates.md](batches-and-templates.md)).
+- **Studies** run a whole series and analyse it for you ([studies.md](studies.md)). A *scaling study* runs one task
+  sequentially and on 1, 2, 4, … threads or workers (the **Scaling study** link on an experiment starts one with its
+  task) and reports speedup, efficiency, the Karp–Flatt metric and Amdahl's serial fraction. A *complexity study*
+  runs up to six algorithms at growing sizes and tells you whether their measured time and memory grow as the
+  complexity Core declares (O(n log n), O(n²), …), with log-log charts and the algorithms compared head to head.
+  Each study ends in findings in plain words and a PDF, CSV or JSON report. Use problems that take at least a few
+  hundred milliseconds: smaller ones mostly measure overhead, and the study says so.
 
 ## 6. Reports
 
 **Reports** downloads an experiment report, a comparison report (per workload group, or from Performance
-analysis with your own selection) or the experiment history, as PDF (to read and print), CSV (spreadsheets) or JSON
-(programs) ([reports.md](reports.md)).
+analysis with your own selection) or the experiment history; a study's page downloads the study report. All come as
+PDF (to read and print), CSV (spreadsheets) or JSON (programs) ([reports.md](reports.md)).
 
 ## 7. Workers and topology
 

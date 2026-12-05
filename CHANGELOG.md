@@ -4,6 +4,38 @@
 > rewritten to add co-author lines, which changed every hash but no file; [commit-map.md](docs/commit-map.md) gives
 > the current hash of each.
 
+## Unreleased — image processing and studies (branch `feature/application-gui`)
+
+### Added
+
+- **Image processing** (category "Image and signal processing", available now that Core implements it): Mandelbrot
+  rendering and image filters (grayscale, invert, sepia, box and Gaussian blur, sharpen, edge detection, emboss) on
+  generated or **uploaded pictures** (PNG, JPEG, GIF or BMP, size checked against Core's limits from the header before
+  decoding; width and height taken from the picture). Image results are stored as **PNG**, shown as the picture on
+  the experiment page and downloaded as PNG (migration `V4__image_results.sql`).
+- **Studies** ([docs/studies.md](docs/studies.md), migration `V5__studies.sql`): a *scaling study* runs a task
+  sequentially and on 1, 2, 4, … threads or workers and reports speedup, efficiency, the Karp–Flatt metric and
+  Amdahl's serial fraction; a *complexity study* runs up to six algorithms at growing sizes and compares their
+  measured time and allocated memory with the complexity Core declares, fitting every growth class, with a verdict,
+  an explanation, the measured and expected exponents and a head-to-head comparison. One warm-up run per experiment
+  is excluded and the fastest measured run is analysed. Findings in plain words, charts, and a PDF, CSV or JSON
+  report. Pages: Studies (create and list), a study's page, a **Scaling study** link on every experiment, and the
+  declared complexity on the new-task page.
+- The catalog reports each algorithm's declared `complexity`.
+- End-to-end tests of studies and picture uploads (`04-studies`).
+
+### Changed
+
+- Core and Distributed pinned at `19eba4a` and `a84964c` ([docs/integration.md](docs/integration.md)).
+- Choices that decide what is computed (the image filter's filter, the integrated function) are shown to beginners
+  instead of under "More parameters".
+
+### Fixed
+
+- A level only slightly faster than the baseline divided by p (for example one thread 1.4% faster than the
+  sequential run) was reported as superlinear, which suppressed the Amdahl finding while the answer still carried a
+  serial fraction; superlinear now needs an efficiency above 110%, and a superlinear series has no Amdahl figures.
+
 ## 0.1.0 — Windows and Linux packages (released 2026-11-25)
 
 The application as one download that needs no installation ([docs/standalone.md](docs/standalone.md)). Release
