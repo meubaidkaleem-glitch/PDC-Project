@@ -93,6 +93,20 @@ public final class BinaryPayloadReader {
     }
 
     /**
+     * Reads {@code count} ints after checking that they are present.
+     *
+     * @param count number of values
+     * @return the values
+     */
+    public int[] getInts(long count) {
+        requireRemaining(count, Integer.BYTES);
+        int[] values = new int[(int) count];
+        buffer.asIntBuffer().get(values);
+        buffer.position(buffer.position() + values.length * Integer.BYTES);
+        return values;
+    }
+
+    /**
      * Reads {@code count} longs after checking that they are present.
      *
      * @param count number of values

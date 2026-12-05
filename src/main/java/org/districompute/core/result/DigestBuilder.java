@@ -85,6 +85,28 @@ public final class DigestBuilder {
     }
 
     /**
+     * Appends a range of ints.
+     *
+     * @param values array
+     * @param from first index, inclusive
+     * @param to last index, exclusive
+     * @return this builder
+     */
+    public DigestBuilder putInts(int[] values, int from, int to) {
+        int index = from;
+        while (index < to) {
+            if (buffer.remaining() < Integer.BYTES) {
+                flush();
+            }
+            int count = Math.min(to - index, buffer.remaining() / Integer.BYTES);
+            buffer.asIntBuffer().put(values, index, count);
+            buffer.position(buffer.position() + count * Integer.BYTES);
+            index += count;
+        }
+        return this;
+    }
+
+    /**
      * Appends a range of longs.
      *
      * @param values array

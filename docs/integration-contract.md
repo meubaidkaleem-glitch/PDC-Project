@@ -154,7 +154,7 @@ ignore unknown fields are unaffected.
 
 ---
 
-## 5. Resource requirement model — `WorkloadProfile`  *(Core: implemented for all 10 algorithms)*
+## 5. Resource requirement model — `WorkloadProfile`  *(Core: implemented for all 12 algorithms)*
 
 Produced from parameters alone, without allocating the input.
 
@@ -408,6 +408,8 @@ Payload formats (little-endian, framed with magic `DCP1`, format name and CRC-32
 | `sort.merge` | `sort-chunk/1`: offset, length, elements | `sort-run/1`: offset, length, sorted elements |
 | `matrix.add` | `matrix-add-work/1`: block bounds, A and B sub-blocks | `matrix-block/1`: origin, shape, elements |
 | `matrix.multiply` | `matrix-multiply-work/1`: tile edge, block bounds, inner dim, A row band, B column band | `matrix-block/1` |
+| `image.mandelbrot` | `mandelbrot-work/1`: width, height, maxIterations, row range, view (IEEE-754 bits) | `image-rows/1`: first row, width, row count, pixels |
+| `image.filter` | `image-filter-work/1`: filter code, radius, width, image height, row range, band start and rows, band pixels (rows plus halo) | `image-rows/1` |
 
 The JSON envelope (`EncodedPayload`) adds base64, size and a CRC-32C, so tampering in transit is detected. The
 end-to-end behaviour is covered by `DistributedSessionTest`, which simulates the runtime with workers exchanging

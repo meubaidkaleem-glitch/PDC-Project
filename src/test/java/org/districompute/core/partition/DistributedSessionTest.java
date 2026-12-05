@@ -64,7 +64,10 @@ class DistributedSessionTest {
                 Map.entry("matrix.multiply", Map.of("rowsA", 70, "colsA", 50, "colsB", 60)),
                 Map.entry("matrix.add", Map.of("rows", 90, "cols", 40)),
                 Map.entry("primes.count", Map.of("upperBound", 3_000_000)),
-                Map.entry("sort.merge", Map.of("size", 100_000)));
+                Map.entry("sort.merge", Map.of("size", 100_000)),
+                Map.entry("image.mandelbrot", Map.of("width", 120, "height", 90)),
+                Map.entry("image.filter", Map.of("width", 100, "height", 70, "filter", "GAUSSIAN_BLUR")),
+                Map.entry("image.filter", Map.of("width", 64, "height", 61, "filter", "BOX_BLUR", "radius", 5)));
         ExecutorService workers = Executors.newFixedThreadPool(3);
         try {
             for (Map.Entry<String, Map<String, Object>> testCase : cases) {

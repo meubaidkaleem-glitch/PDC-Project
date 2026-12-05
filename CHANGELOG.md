@@ -9,6 +9,12 @@
   the size and suggested sizes for a study, so that measurements can be compared with the declaration
   ([algorithms.md](docs/algorithms.md#declared-complexity)). Backward compatible: the field is optional, and the
   nine-argument `AlgorithmDescriptor` constructor remains.
+* **Image processing.** Category `IMAGE_PROCESSING` with two partitionable, verified algorithms:
+  `image.mandelbrot` (escape-time rendering of a view of the Mandelbrot set) and `image.filter` (grayscale,
+  invert, sepia, box and Gaussian blur, sharpen, edge detection and emboss on a generated test image or inline
+  pixels). Results are `RgbImage`; partitions are row bands (`image-rows/1`), bitwise identical in every mode
+  ([algorithms.md](docs/algorithms.md#image-processing)). `BinaryPayloadWriter.putInts`,
+  `BinaryPayloadReader.getInts` and `DigestBuilder.putInts` support them.
 
 ## 0.1.0 (unreleased, on `feature/core-engine`)
 

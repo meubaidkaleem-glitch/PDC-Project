@@ -159,6 +159,178 @@
   }
 }, {
   "descriptor" : {
+    "id" : "image.filter",
+    "version" : "1.0.0",
+    "displayName" : "Image filter",
+    "description" : "Applies a filter (grayscale, invert, sepia, box or Gaussian blur, sharpen, edge detection, emboss) to an RGB image.",
+    "category" : "IMAGE_PROCESSING",
+    "parameters" : [ {
+      "name" : "filter",
+      "type" : "ENUM",
+      "description" : "Filter to apply",
+      "required" : false,
+      "defaultValue" : "GAUSSIAN_BLUR",
+      "allowedValues" : [ "GRAYSCALE", "INVERT", "SEPIA", "BOX_BLUR", "GAUSSIAN_BLUR", "SHARPEN", "EDGE_DETECT", "EMBOSS" ]
+    }, {
+      "name" : "radius",
+      "type" : "INTEGER",
+      "description" : "Neighbourhood radius (BOX_BLUR only)",
+      "required" : false,
+      "defaultValue" : 2,
+      "minimum" : 1,
+      "maximum" : 8,
+      "allowedValues" : [ ],
+      "unit" : "pixels"
+    }, {
+      "name" : "input",
+      "type" : "ENUM",
+      "description" : "Where the image comes from",
+      "required" : false,
+      "defaultValue" : "GENERATED",
+      "allowedValues" : [ "GENERATED", "INLINE" ]
+    }, {
+      "name" : "width",
+      "type" : "INTEGER",
+      "description" : "Image width",
+      "required" : false,
+      "defaultValue" : 1024,
+      "minimum" : 1,
+      "maximum" : 8192,
+      "allowedValues" : [ ],
+      "unit" : "pixels"
+    }, {
+      "name" : "height",
+      "type" : "INTEGER",
+      "description" : "Image height",
+      "required" : false,
+      "defaultValue" : 768,
+      "minimum" : 1,
+      "maximum" : 8192,
+      "allowedValues" : [ ],
+      "unit" : "pixels"
+    }, {
+      "name" : "seed",
+      "type" : "INTEGER",
+      "description" : "Noise seed of the generated test image (input = GENERATED)",
+      "required" : false,
+      "defaultValue" : 42,
+      "minimum" : 0,
+      "maximum" : 9223372036854775807,
+      "allowedValues" : [ ]
+    }, {
+      "name" : "pixels",
+      "type" : "INTEGER_ARRAY",
+      "description" : "Pixels 0xRRGGBB in row-major order, width × height of them (input = INLINE)",
+      "required" : false,
+      "minimum" : 0,
+      "maximum" : 16777215,
+      "allowedValues" : [ ],
+      "minLength" : 1,
+      "maxLength" : 4194304
+    } ],
+    "resultType" : "image",
+    "verificationMethod" : "Exact recomputation of every output pixel, compared bit for bit",
+    "limitations" : [ "8-bit RGB only; transparency is not kept", "Generated images up to 16,777,216 pixels; inline images up to 4,194,304 pixels", "Pixels outside the image are taken from the nearest edge" ],
+    "complexity" : {
+      "sizeDescription" : "side of the square image (n × n pixels)",
+      "sizeParameters" : [ "width", "height" ],
+      "time" : "QUADRATIC",
+      "space" : "QUADRATIC",
+      "note" : "Time for a fixed filter and radius (the kernel size does not grow with n); space: the n × n output image",
+      "suggestedSizes" : [ 256, 512, 768, 1024, 1536, 2048 ]
+    }
+  },
+  "capabilities" : {
+    "supportedModes" : [ "SEQUENTIAL_CPU", "MULTITHREADED_CPU", "DISTRIBUTED_CPU" ],
+    "partitionStrategy" : "RANGE",
+    "distributable" : true,
+    "gpu" : false
+  }
+}, {
+  "descriptor" : {
+    "id" : "image.mandelbrot",
+    "version" : "1.0.0",
+    "displayName" : "Mandelbrot set",
+    "description" : "Renders a view of the Mandelbrot set as an RGB image, one escape-time computation per pixel.",
+    "category" : "IMAGE_PROCESSING",
+    "parameters" : [ {
+      "name" : "width",
+      "type" : "INTEGER",
+      "description" : "Image width",
+      "required" : false,
+      "defaultValue" : 800,
+      "minimum" : 1,
+      "maximum" : 8192,
+      "allowedValues" : [ ],
+      "unit" : "pixels"
+    }, {
+      "name" : "height",
+      "type" : "INTEGER",
+      "description" : "Image height",
+      "required" : false,
+      "defaultValue" : 600,
+      "minimum" : 1,
+      "maximum" : 8192,
+      "allowedValues" : [ ],
+      "unit" : "pixels"
+    }, {
+      "name" : "maxIterations",
+      "type" : "INTEGER",
+      "description" : "Iterations before a point counts as inside the set",
+      "required" : false,
+      "defaultValue" : 256,
+      "minimum" : 1,
+      "maximum" : 100000,
+      "allowedValues" : [ ],
+      "unit" : "iterations"
+    }, {
+      "name" : "centerX",
+      "type" : "DECIMAL",
+      "description" : "Real part of the view's centre",
+      "required" : false,
+      "defaultValue" : -0.5,
+      "minimum" : -4.0,
+      "maximum" : 4.0,
+      "allowedValues" : [ ]
+    }, {
+      "name" : "centerY",
+      "type" : "DECIMAL",
+      "description" : "Imaginary part of the view's centre",
+      "required" : false,
+      "defaultValue" : 0.0,
+      "minimum" : -4.0,
+      "maximum" : 4.0,
+      "allowedValues" : [ ]
+    }, {
+      "name" : "viewWidth",
+      "type" : "DECIMAL",
+      "description" : "Width of the view in the complex plane (smaller zooms in)",
+      "required" : false,
+      "defaultValue" : 3.0,
+      "minimum" : 1.0E-12,
+      "maximum" : 8.0,
+      "allowedValues" : [ ]
+    } ],
+    "resultType" : "image",
+    "verificationMethod" : "Exact recomputation of up to 65,536 pixels spread over every row, compared bit for bit",
+    "limitations" : [ "At most 16,777,216 pixels (4096 × 4096)", "Double precision: zooming below a view width of about 1e-12 shows rounding artefacts", "The work per row is uneven: rows crossing the set cost up to maxIterations per pixel" ],
+    "complexity" : {
+      "sizeDescription" : "side of the square image (n × n pixels)",
+      "sizeParameters" : [ "width", "height" ],
+      "time" : "QUADRATIC",
+      "space" : "QUADRATIC",
+      "note" : "Time for a fixed view and iteration limit: the work per pixel depends on the view, not on n; space: the n × n image",
+      "suggestedSizes" : [ 128, 256, 384, 512, 768, 1024 ]
+    }
+  },
+  "capabilities" : {
+    "supportedModes" : [ "SEQUENTIAL_CPU", "MULTITHREADED_CPU", "DISTRIBUTED_CPU" ],
+    "partitionStrategy" : "RANGE",
+    "distributable" : true,
+    "gpu" : false
+  }
+}, {
+  "descriptor" : {
     "id" : "matrix.add",
     "version" : "1.0.0",
     "displayName" : "Matrix addition",
