@@ -60,6 +60,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Fetch Maven for the wrapper, retried (Maven Central rate-limits CI runners)
+        run: for attempt in 1 2 3 4 5; do ./mvnw -B -v > /dev/null && exit 0; sleep $((attempt * 20)); done; exit 1
+
       - name: Set up Node.js 22
         uses: actions/setup-node@v5
         with:

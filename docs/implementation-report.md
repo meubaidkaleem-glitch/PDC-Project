@@ -108,7 +108,9 @@ the job resolved a plugin. The job was run again unchanged and passed (attempt 2
 429 then failed the backend job of `29fe765`. The cause was in the workflows: every job used `setup-java`'s Maven
 cache, whose single key is shared by all jobs and workflows, so the first job to finish (the component suites) saved
 a repository without the backend's plugins and the other jobs downloaded them from Maven Central on every run. Each
-job now has its own cache, and Maven retries a rate-limited download 8 times with a growing wait instead of 3.
+job now has its own cache, and Maven retries a rate-limited download 8 times with a growing wait instead of 3. On
+the first run with the new caches (`ae45e18`), nothing was cached yet and the wrapper's download of Maven itself was
+refused; each job now fetches Maven with up to five attempts before it builds.
 
 CI (`.github/workflows/application-ci.yml`) runs the frontend job, the backend job (with the interface in the jar),
 the end-to-end job, the Compose smoke test and the component suites; section 6 records the run for the final
