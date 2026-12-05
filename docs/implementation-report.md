@@ -94,6 +94,15 @@ All of the following were run on 2026-11-24 on a 4-core Linux machine with JDK 2
 | Component suites at the pinned commits | Core 169 tests, Distributed 134 tests, 0 failures |
 | Browser checks | Chromium against the packaged jar in the standalone mode: both study pages, the studies list, picture upload and image results in the light theme, a complexity study in the dark theme, the studies list and both study pages at 390 px width (no horizontal overflow), no console errors ([screenshots](screenshots/) 17–23); the charts' series colours checked for contrast against both backgrounds (where light-theme contrast is low, the same numbers are in tables next to the chart) |
 
+**Cross-check after the last changes (2026-12-05, commit `c3ce52b`, 4-core Linux container).** Every suite was run
+again locally: Core 169 and Distributed 134 tests at the pinned commits, 0 failures; backend 95 tests, 0 failures (23
+integration on MySQL 8.4 in Testcontainers, 24 on H2, 3 persistence, 45 unit; the new one is the PDF page-break test
+of defect 16); frontend typecheck, 75 tests in 19 files and the build pass; end-to-end 7 of 7 passed (1.3 min); the
+Compose smoke test passed (two workers registered, distributed experiment verified); the Linux package, rebuilt,
+passed `scripts/standalone-smoke.sh` in an `ubuntu:24.04` container without Java; every Markdown link in the docs
+resolves; the submodule pins match. The first local backend run failed to start MySQL because the container's Docker
+daemon had stopped; with Docker started again it passed unchanged.
+
 The Compose job of that run failed before building anything: Maven Central answered `429 Too Many Requests` while
 the job resolved a plugin. The job was run again unchanged and passed (attempt 2 of the same run), so every job of the run passed.
 
