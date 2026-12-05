@@ -25,10 +25,11 @@ No component source is copied into this branch.
 
 | Component | Submodule | Commit | Branch | Version | Notes |
 |---|---|---|---|---|---|
-| Core | `components/core` | `f269bf6` | `feature/core-engine` | `0.1.0-SNAPSHOT`, contract schema `0.1` | Code identical to Core's integration commit `dd1f9ce` (later commits change documentation only) |
-| Distributed | `components/distributed` | `fc5f20e` | `feature/distributed-engine` | `0.1.0-SNAPSHOT`, protocol `0.1` | Code identical to `1931fd0`, which adds the two requests in [§4](#4-changes-requested-from-the-components) (CI run 45215288130) |
+| Core | `components/core` | `15a9cc1` | `feature/core-engine` | `0.1.0-SNAPSHOT`, contract schema `0.1` | Code identical to Core's integration commit `d44a425` (later commits change documentation only) |
+| Distributed | `components/distributed` | `d7a491d` | `feature/distributed-engine` | `0.1.0-SNAPSHOT`, protocol `0.1` | Code identical to `960699c`, which adds the two requests in [§4](#4-changes-requested-from-the-components) (CI run 45215288130) |
 
-`git submodule status` prints the exact commits. From Phase 3, the running backend also reports the component
+`git submodule status` prints the exact commits. Until 2026-12-05 these commits had other hashes, which the CI runs
+cited here ran on ([commit-map.md](commit-map.md)). From Phase 3, the running backend also reports the component
 versions it was built with at `GET /api/v1/system/info`.
 
 ## 3. Building
@@ -66,8 +67,8 @@ session (input, partial results and full value) in memory for as long as they we
 
 | # | Component | Need | Status |
 |---|---|---|---|
-| C1 | Distributed | The full result value of a completed task, so results can be stored, previewed and downloaded | Done in `1931fd0`: `Coordinator.submit(spec, options, ResultSink)` |
-| C2 | Distributed | Deactivate, reactivate and remove (disconnect) a worker | Done in `1931fd0`: `deactivateWorker`, `activateWorker`, `disconnectWorker`, `forgetWorker`, status `DEACTIVATED` |
+| C1 | Distributed | The full result value of a completed task, so results can be stored, previewed and downloaded | Done in `960699c`: `Coordinator.submit(spec, options, ResultSink)` |
+| C2 | Distributed | Deactivate, reactivate and remove (disconnect) a worker | Done in `960699c`: `deactivateWorker`, `activateWorker`, `disconnectWorker`, `forgetWorker`, status `DEACTIVATED` |
 
 ## 5. Updating a component
 

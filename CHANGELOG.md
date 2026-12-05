@@ -1,5 +1,9 @@
 # Changelog
 
+> **Commit hashes.** The hashes cited here are those of the commits CI ran on. On 2026-12-05 every commit was
+> rewritten to add co-author lines, which changed every hash but no file; [commit-map.md](docs/commit-map.md) gives
+> the current hash of each.
+
 ## 0.1.0 — Windows and Linux packages (released 2026-11-25)
 
 The application as one download that needs no installation ([docs/standalone.md](docs/standalone.md)). Release
