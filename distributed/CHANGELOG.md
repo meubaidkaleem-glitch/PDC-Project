@@ -1,5 +1,9 @@
 # Changelog
 
+> **Commit hashes.** The hashes cited here are those of the commits CI ran on. On 2026-12-05 every commit was
+> rewritten to add co-author lines, which changed every hash but no file; [commit-map.md](docs/commit-map.md) gives
+> the current hash of each.
+
 All notable changes to DistriCompute-Distributed. The project is pre-release (`0.1.0-SNAPSHOT`): the protocol
 (version `0.1`) and the Java API may still change after review by the other contributors.
 

@@ -1,5 +1,9 @@
 # Implementation Report: DistriCompute-Distributed
 
+> **Commit hashes.** The hashes cited here are those of the commits CI ran on. On 2026-12-05 every commit was
+> rewritten to add co-author lines, which changed every hash but no file; [commit-map.md](commit-map.md) gives the
+> current hash of each.
+
 | | |
 |---|---|
 | Component | DistriCompute-Distributed (Contributor 2): coordinator, worker processes, protocol, scheduling, fault tolerance, monitoring, MPI demonstrations |
