@@ -38,6 +38,13 @@ describe('ParameterForm', () => {
     expect(screen.getByText(/More parameters/)).toBeInTheDocument();
   });
 
+  it('shows beginners the choice of what is computed, such as the filter, but not tuning choices', () => {
+    render(<Harness algorithm={filter} />);
+    expect(screen.getByLabelText('filter')).toBeInTheDocument();
+    render(<Harness algorithm={multiply} />);
+    expect(screen.queryByLabelText('distribution')).not.toBeInTheDocument();
+  });
+
   it('shows every parameter in advanced mode', () => {
     render(<Harness algorithm={multiply} advanced />);
     for (const name of ['rowsA', 'rowsB', 'blockSize', 'seed', 'distribution']) {

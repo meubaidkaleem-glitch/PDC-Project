@@ -78,14 +78,15 @@ export function toDraftParameters(algorithm: Algorithm, state: ParameterState):
 const TUNING = /^(seed|block\w*|tolerance|distribution)$/;
 
 /**
- * Whether a parameter is shown directly: required ones, data, and the numbers that size the workload. An optional
- * parameter without a default only matters for user-provided data (for example, the rows of an uploaded matrix).
+ * Whether a parameter is shown directly: required ones, data, the numbers that size the workload, and choices of
+ * what is computed (the filter of an image filter, the integrated function). An optional parameter without a
+ * default only matters for user-provided data (for example, the rows of an uploaded matrix).
  */
 function isPrimary(p: ParameterSchema, generating: boolean): boolean {
   if (p.required || isArray(p)) return true;
   if (p.defaultValue === null || p.defaultValue === undefined) return !generating;
   if (TUNING.test(p.name)) return false;
-  return p.type === 'INTEGER' || p.type === 'DECIMAL';
+  return p.type === 'INTEGER' || p.type === 'DECIMAL' || p.type === 'ENUM';
 }
 
 /** Parameters filled from an upload: [rows, columns] (a picture's height and width). */
