@@ -70,10 +70,27 @@ public final class CatalogViews {
      * @param distributable whether partitions can run on workers
      * @param modes execution modes
      * @param inputParameters parameters that accept uploaded data
+     * @param complexity declared complexity, or {@code null} if Core declares none
      */
     public record AlgorithmView(String id, String version, String displayName, String description, String category,
             String coreCategory, boolean builtIn, List<ParameterView> parameters, String resultType,
             String verificationMethod, List<String> limitations, String partitionStrategy, boolean distributable,
-            List<ModeView> modes, List<String> inputParameters) {
+            List<ModeView> modes, List<String> inputParameters, ComplexityView complexity) {
+    }
+
+    /**
+     * Complexity declared by Core, used by complexity studies.
+     *
+     * @param sizeDescription what the size {@code n} is
+     * @param sizeParameters parameters set to {@code n} in a study
+     * @param time growth class of the running time
+     * @param timeNotation its notation, for example {@code O(n log n)}
+     * @param space growth class of the memory the computation allocates
+     * @param spaceNotation its notation
+     * @param note assumptions behind the classes
+     * @param suggestedSizes sizes a study uses by default
+     */
+    public record ComplexityView(String sizeDescription, List<String> sizeParameters, String time,
+            String timeNotation, String space, String spaceNotation, String note, List<Long> suggestedSizes) {
     }
 }

@@ -16,8 +16,10 @@ public enum ApplicationCategory {
             Set.of(AlgorithmCategory.NUMERICAL, AlgorithmCategory.NUMBER_THEORY)),
     DATA("Data processing", "Sorting, filtering and statistical aggregation of generated or uploaded data.",
             Set.of(AlgorithmCategory.DATA_PROCESSING, AlgorithmCategory.SORTING)),
-    IMAGE_SIGNAL("Image and signal processing", "No image or signal algorithm is registered in DistriCompute-Core.",
-            Set.of()),
+    IMAGE_SIGNAL("Image and signal processing",
+            "Mandelbrot rendering and image filters (blur, sharpen, edge detection and more) on generated or uploaded "
+                    + "images.",
+            Set.of(AlgorithmCategory.IMAGE_PROCESSING)),
     SIMULATION("Scientific simulations", "No simulation algorithm is registered in DistriCompute-Core.", Set.of()),
     CUSTOM("Custom registered algorithms",
             "Algorithms registered with Core's service loader (AlgorithmProvider) in addition to the built-in ones.",

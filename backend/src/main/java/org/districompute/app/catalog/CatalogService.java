@@ -9,10 +9,12 @@ import java.util.stream.Collectors;
 import org.districompute.app.api.ApiException;
 import org.districompute.app.catalog.CatalogViews.AlgorithmView;
 import org.districompute.app.catalog.CatalogViews.CategoryView;
+import org.districompute.app.catalog.CatalogViews.ComplexityView;
 import org.districompute.app.catalog.CatalogViews.ModeView;
 import org.districompute.app.catalog.CatalogViews.ParameterView;
 import org.districompute.core.algorithm.AlgorithmDescriptor;
 import org.districompute.core.algorithm.AlgorithmId;
+import org.districompute.core.algorithm.Complexity;
 import org.districompute.core.algorithm.ParameterSpec;
 import org.districompute.core.algorithm.ParameterType;
 import org.districompute.core.execution.ExecutionMode;
@@ -116,10 +118,20 @@ public class CatalogService {
             modes.add(new ModeView(mode.name(), supported, executable, reason));
         }
         List<String> inputs = parameters.stream().filter(ParameterView::uploadable).map(ParameterView::name).toList();
+        String strategy = info.capabilities().partitionStrategy() == null ? null
+                : info.capabilities().partitionStrategy().name();
         return new AlgorithmView(d.id().value(), d.version().toString(), d.displayName(), d.description(),
                 categoryOf(info).name(), d.category().name(), builtIn.contains(d.id().value()), parameters,
-                d.resultType(), d.verificationMethod(), d.limitations(), info.capabilities().partitionStrategy().name(),
-                info.capabilities().distributable(), modes, inputs);
+                d.resultType(), d.verificationMethod(), d.limitations(), strategy,
+                info.capabilities().distributable(), modes, inputs, complexity(d.complexity()));
+    }
+
+    private static ComplexityView complexity(Complexity c) {
+        if (c == null) {
+            return null;
+        }
+        return new ComplexityView(c.sizeDescription(), c.sizeParameters(), c.time().name(), c.time().notation(),
+                c.space().name(), c.space().notation(), c.note(), c.suggestedSizes());
     }
 
     private static ParameterView parameter(ParameterSpec p) {

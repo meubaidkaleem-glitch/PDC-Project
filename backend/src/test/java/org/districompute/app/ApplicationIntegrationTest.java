@@ -162,7 +162,7 @@ abstract class ApplicationIntegrationTest {
     @Test
     void theCatalogIsCoresRegistry() {
         JsonNode algorithms = alice.get("/api/v1/algorithms").json();
-        assertEquals(10, algorithms.size());
+        assertEquals(13, algorithms.size());
         JsonNode multiply = alice.get("/api/v1/algorithms/matrix.multiply").json();
         assertEquals("MATRIX", multiply.path("category").stringValue());
         Map<String, Boolean> executable = new LinkedHashMap<>();
@@ -173,9 +173,20 @@ abstract class ApplicationIntegrationTest {
         Map<String, Boolean> categories = new LinkedHashMap<>();
         alice.get("/api/v1/categories").json().forEach(c -> categories.put(c.path("id").stringValue(),
                 c.path("available").asBoolean()));
-        assertTrue(categories.get("MATRIX") && categories.get("NUMERICAL") && categories.get("DATA"));
-        assertFalse(categories.get("IMAGE_SIGNAL") || categories.get("SIMULATION"),
-                "categories without Core algorithms are not presented as functional");
+        assertTrue(categories.get("MATRIX") && categories.get("NUMERICAL") && categories.get("DATA")
+                && categories.get("IMAGE_SIGNAL"));
+        assertFalse(categories.get("SIMULATION"), "categories without Core algorithms are not presented as functional");
+
+        JsonNode merge = alice.get("/api/v1/algorithms/sort.merge").json().path("complexity");
+        assertEquals("O(n log n)", merge.path("timeNotation").stringValue());
+        assertEquals("LINEAR", merge.path("space").stringValue());
+        assertEquals("size", merge.path("sizeParameters").path(0).stringValue());
+        JsonNode insertion = alice.get("/api/v1/algorithms/sort.insertion").json();
+        assertEquals("QUADRATIC", insertion.path("complexity").path("time").stringValue());
+        assertTrue(insertion.path("partitionStrategy").isNull() || insertion.path("partitionStrategy").isMissingNode(),
+                "a sequential-only algorithm has no partition strategy");
+        assertEquals("IMAGE_SIGNAL", alice.get("/api/v1/algorithms/image.mandelbrot").json().path("category")
+                .stringValue());
         assertEquals(404, alice.get("/api/v1/algorithms/no.such").status());
     }
 

@@ -25,8 +25,8 @@ No component source is copied into this branch.
 
 | Component | Submodule | Commit | Branch | Version | Notes |
 |---|---|---|---|---|---|
-| Core | `components/core` | `15a9cc1` | `feature/core-engine` | `0.1.0-SNAPSHOT`, contract schema `0.1` | Code identical to Core's integration commit `d44a425` (later commits change documentation only) |
-| Distributed | `components/distributed` | `d7a491d` | `feature/distributed-engine` | `0.1.0-SNAPSHOT`, protocol `0.1` | Code identical to `960699c`, which adds the two requests in [§4](#4-changes-requested-from-the-components) (CI run 45215288130) |
+| Core | `components/core` | `19eba4a` | `feature/core-engine` | `0.1.0-SNAPSHOT`, contract schema `0.1` | Adds declared complexities, `image.mandelbrot`, `image.filter` and `sort.insertion` to the integration commit `d44a425`; the descriptor's new `complexity` field is optional, so the schema stays `0.1` |
+| Distributed | `components/distributed` | `a84964c` | `feature/distributed-engine` | `0.1.0-SNAPSHOT`, protocol `0.1` | Merges Core `19eba4a` into `960699c` (the two requests in [§4](#4-changes-requested-from-the-components)); workers run all 12 distributable algorithms, protocol unchanged |
 
 `git submodule status` prints the exact commits. Until 2026-12-05 these commits had other hashes, which the CI runs
 cited here ran on ([commit-map.md](commit-map.md)). From Phase 3, the running backend also reports the component
