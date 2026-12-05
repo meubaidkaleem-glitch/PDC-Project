@@ -35,6 +35,9 @@
 - A level only slightly faster than the baseline divided by p (for example one thread 1.4% faster than the
   sequential run) was reported as superlinear, which suppressed the Amdahl finding while the answer still carried a
   serial fraction; superlinear now needs an efficiency above 110%, and a superlinear series has no Amdahl figures.
+- Study PDF reports: a section heading no longer ends a page while its chart starts the next; a logarithmic x axis
+  with few values (1, 2, 4 threads; doubling sizes) is ticked at those values; memory is plotted on round KiB or MiB
+  ticks.
 
 ## 0.1.0 — Windows and Linux packages (released 2026-11-25)
 

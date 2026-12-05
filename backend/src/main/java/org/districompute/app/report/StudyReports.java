@@ -155,7 +155,7 @@ final class StudyReports {
 
     private static void complexitySections(PdfReport pdf, StudyView study) {
         List<AlgorithmGrowth> algorithms = study.complexity().algorithms();
-        pdf.heading("Growth");
+        pdf.heading("Growth", PdfReport.lineChartHeight(algorithms.size()));
         List<PdfReport.Series> times = new ArrayList<>();
         List<PdfReport.Series> memory = new ArrayList<>();
         for (AlgorithmGrowth a : algorithms) {
@@ -170,8 +170,15 @@ final class StudyReports {
         pdf.lineChart("Time against the problem size (on log-log axes, the slope is the exponent)", times,
                 true, true, size, "Milliseconds", StudyReports::whole, StudyReports::millis);
         if (memory.stream().anyMatch(s -> !s.points().isEmpty())) {
-            pdf.lineChart("Memory allocated by the computation against the problem size", memory, true, true, size,
-                    "Bytes", StudyReports::whole, v -> ReportService.bytes(Math.round(v)));
+            // Plotted in B, KiB or MiB (by the largest value) so that the ticks fall on round numbers of that unit.
+            double largest = memory.stream().flatMap(s -> s.points().stream()).mapToDouble(p -> p[1]).max().orElse(1);
+            int power = largest >= 1024 * 1024 ? 2 : largest >= 1024 ? 1 : 0;
+            double unit = Math.pow(1024, power);
+            String unitName = List.of("B", "KiB", "MiB").get(power);
+            List<PdfReport.Series> scaled = memory.stream().map(s -> new PdfReport.Series(s.name(), s.points().stream()
+                    .map(p -> new double[] {p[0], p[1] / unit}).toList(), s.dashed())).toList();
+            pdf.lineChart("Memory allocated by the computation against the problem size", scaled, true, true, size,
+                    unitName, StudyReports::whole, v -> whole(v) + " " + unitName);
         }
         List<String[]> summary = new ArrayList<>();
         for (AlgorithmGrowth a : algorithms) {

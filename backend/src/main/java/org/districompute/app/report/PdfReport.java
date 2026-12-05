@@ -69,7 +69,15 @@ final class PdfReport {
 
     /** Starts a section. */
     void heading(String text) {
-        ensure(40);
+        heading(text, 0);
+    }
+
+    /**
+     * Starts a section whose first block needs {@code keepWithNext} points, so that the heading never ends a page
+     * while its content starts the next one.
+     */
+    void heading(String text, float keepWithNext) {
+        ensure(40 + keepWithNext);
         y -= 12;
         text(text, bold, 12.5f, MARGIN, y - 12.5f, INK);
         y -= 20;
@@ -237,6 +245,13 @@ final class PdfReport {
     record Series(String name, List<double[]> points, boolean dashed) {
     }
 
+    private static final float PLOT_HEIGHT = 165;
+
+    /** The height a line chart with this many series needs on one page: caption, plot, axis labels and legend. */
+    static float lineChartHeight(int seriesCount) {
+        return PLOT_HEIGHT + 70 + (float) Math.ceil(seriesCount / 3.0) * 12;
+    }
+
     /**
      * A line chart with a legend. Points that a logarithmic axis cannot show (zero or negative) are left out.
      *
@@ -276,10 +291,9 @@ final class PdfReport {
         }
         double[] xRange = range(minX, maxX, logX);
         double[] yRange = range(minY, maxY, logY);
-        float plotHeight = 165;
+        float plotHeight = PLOT_HEIGHT;
         float axisWidth = 52;
-        float legendRows = (float) Math.ceil(series.size() / 3.0);
-        ensure(plotHeight + 70 + legendRows * 12);
+        ensure(lineChartHeight(series.size()));
         lines(title, regular, 9.5f, INK, 0);
         y -= 16;
         float left = MARGIN + axisWidth;
@@ -292,11 +306,17 @@ final class PdfReport {
             c.addRect(left, bottom, width, plotHeight);
             c.stroke();
         });
-        for (double tick : ticks(xRange, logX)) {
+        float labelEnd = Float.NEGATIVE_INFINITY;
+        for (double tick : xTicks(shown, xRange, logX)) {
             float x = left + (float) (position(tick, xRange, logX) * width);
             line(x, bottom, x, bottom - 3, MUTED, 0.5f);
             String label = xFormat.apply(tick);
-            text(label, regular, 7.5f, x - width(safe(label, regular), regular, 7.5f) / 2, bottom - 12, MUTED);
+            float labelWidth = width(safe(label, regular), regular, 7.5f);
+            if (x - labelWidth / 2 >= labelEnd + 4) {
+                // Labels of values too close to the previous one are left out rather than drawn over it.
+                text(label, regular, 7.5f, x - labelWidth / 2, bottom - 12, MUTED);
+                labelEnd = x + labelWidth / 2;
+            }
         }
         for (double tick : ticks(yRange, logY)) {
             float ty = bottom + (float) (position(tick, yRange, logY) * plotHeight);
@@ -399,6 +419,16 @@ final class PdfReport {
     }
 
     /** Tick values: powers of ten (with 2 and 5 when the range is short) on a log axis, round steps otherwise. */
+    /**
+     * Ticks of a line chart's x axis. A logarithmic axis with at most ten distinct x values (numbers of threads,
+     * doubling problem sizes) is ticked at those values, so that every point has its label: round ticks such as
+     * 1, 2, 5 would leave a point at 4 unlabelled.
+     */
+    static List<Double> xTicks(List<List<double[]>> shown, double[] range, boolean log) {
+        List<Double> values = shown.stream().flatMap(List::stream).map(p -> p[0]).distinct().sorted().toList();
+        return log && values.size() <= 10 ? values : ticks(range, log);
+    }
+
     static List<Double> ticks(double[] range, boolean log) {
         List<Double> ticks = new ArrayList<>();
         if (log) {
@@ -496,6 +526,11 @@ final class PdfReport {
     private void rule() {
         line(MARGIN, y, MARGIN + WIDTH, y, RULE, 0.75f);
         y -= 6;
+    }
+
+    /** The height left on the current page, in points (for tests of page breaks). */
+    float remaining() {
+        return y - BOTTOM;
     }
 
     private void ensure(float height) {

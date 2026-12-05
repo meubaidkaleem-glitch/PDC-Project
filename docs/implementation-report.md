@@ -146,6 +146,10 @@ Found by running the application, by its tests or by CI, and fixed with a test w
 15. Chart defects seen in screenshots of the study pages: the legend overlapped the axis label, a zero tick read
     "0.000 ms", memory ticks fell on odd byte counts instead of round KiB or MiB, and the legend order differed
     from the drawing order; the study header's "·" separator could begin a line when the header wrapped.
+16. Study PDF reports (seen when the generated reports were inspected): the "Growth" heading could end a page while
+    its chart started the next one; a logarithmic x axis ticked at 1, 2, 5 left the point at 4 threads without a
+    label; and the memory axis showed values such as 976.6 KiB. Headings can now be kept with the chart after them,
+    a log axis with at most ten values is ticked at those values, and memory is plotted in KiB or MiB.
 
 Known open issues: none that make a result wrong or a page fail. Limitations are in section 5.
 

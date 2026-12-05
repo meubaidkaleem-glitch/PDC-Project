@@ -56,6 +56,12 @@ class PdfReportTest {
         assertEquals(List.of(1.0, 10.0, 100.0, 1000.0, 10000.0), PdfReport.ticks(new double[] {-0.1, 4.2}, true));
         assertEquals(List.of(1.0, 2.0, 5.0, 10.0, 20.0), PdfReport.ticks(new double[] {-0.05, 1.4}, true));
         assertEquals(List.of(0.0, 2.0, 4.0, 6.0, 8.0), PdfReport.ticks(new double[] {0, 8.5}, false));
+        // A few levels on a log axis are ticked where they are, so 4 threads gets its label (1, 2, 5 would skip it).
+        List<List<double[]>> levels = List.of(List.of(new double[] {1, 0.8}, new double[] {2, 1.6}, new double[] {4, 3.4}),
+                List.of(new double[] {1, 1}, new double[] {4, 4}));
+        assertEquals(List.of(1.0, 2.0, 4.0), PdfReport.xTicks(levels, new double[] {-0.05, 0.65}, true));
+        assertEquals(PdfReport.ticks(new double[] {-0.05, 0.65}, false),
+                PdfReport.xTicks(levels, new double[] {-0.05, 0.65}, false));
 
         PdfReport pdf = new PdfReport("Study report", "Complexity", "footer", new GregorianCalendar());
         pdf.lineChart("Median time", List.of(
@@ -69,10 +75,38 @@ class PdfReportTest {
         try (PDDocument document = Loader.loadPDF(pdf.finish())) {
             String text = new PDFTextStripper().getText(document);
             for (String expected : List.of("Median time", "Merge sort", "Insertion sort", "Model",
-                    "Number of elements (log scale)", "10000")) {
+                    "Number of elements (log scale)", "32000")) {
                 assertTrue(text.contains(expected), expected + " missing: " + text);
             }
             assertTrue(!text.contains("Empty"), "a chart without points is left out");
+        }
+    }
+
+    @Test
+    void aHeadingKeptWithItsChartMovesToTheChartsPage() throws Exception {
+        List<PdfReport.Series> series = List.of(
+                new PdfReport.Series("Merge sort", List.of(new double[] {4000, 0.4}, new double[] {32000, 5}), false));
+        for (boolean keep : List.of(false, true)) {
+            PdfReport pdf = new PdfReport("Study report", "Complexity", "footer", new GregorianCalendar());
+            // Fill the first page until a heading still fits below the text but a chart does not.
+            int filler = 0;
+            while (pdf.remaining() > PdfReport.lineChartHeight(series.size()) - 20) {
+                pdf.paragraph("Filler paragraph " + ++filler + " that takes the room findings take in a real report.");
+            }
+            if (keep) {
+                pdf.heading("Growth", PdfReport.lineChartHeight(series.size()));
+            } else {
+                pdf.heading("Growth");
+            }
+            pdf.lineChart("Time against the problem size", series, true, true, "n", "ms", String::valueOf,
+                    String::valueOf);
+            try (PDDocument document = Loader.loadPDF(pdf.finish())) {
+                PDFTextStripper first = new PDFTextStripper();
+                first.setEndPage(1);
+                boolean headingOnFirstPage = first.getText(document).contains("Growth");
+                assertEquals(!keep, headingOnFirstPage, keep ? "the heading moves with its chart"
+                        : "without keepWithNext the heading stays behind, which is what the overload prevents");
+            }
         }
     }
 }
