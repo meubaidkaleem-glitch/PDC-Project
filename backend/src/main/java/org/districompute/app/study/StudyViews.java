@@ -1,0 +1,239 @@
+package org.districompute.app.study;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import org.districompute.app.persistence.Enums.StudyKind;
+import org.districompute.app.task.TaskDraft;
+
+/** Request and response records of studies ({@code docs/studies.md}). */
+public final class StudyViews {
+
+    private StudyViews() {
+    }
+
+    /**
+     * A new study.
+     *
+     * @param name name
+     * @param kind {@code SCALING} or {@code COMPLEXITY}
+     * @param task scaling: the task, in {@code MULTITHREADED_CPU} or {@code DISTRIBUTED_CPU} mode
+     * @param levels scaling: thread or worker counts (default: powers of two up to the cores or workers available)
+     * @param includeSequential scaling: also run the task sequentially as the baseline (default {@code true})
+     * @param algorithms complexity: the algorithms to compare (each must declare its complexity)
+     * @param sizes complexity: sizes per algorithm (default: the sizes Core suggests)
+     * @param parameters complexity: other parameters per algorithm (default: Core's defaults)
+     * @param repetitions measured runs per experiment (default 3), after one warm-up run; the median is analysed
+     */
+    public record CreateStudy(
+            @NotBlank @Size(max = 160) String name,
+            @NotNull StudyKind kind,
+            @Valid TaskDraft task,
+            @Size(max = 16) List<@NotNull @Min(1) @Max(1024) Integer> levels,
+            Boolean includeSequential,
+            @Size(max = 6) List<@NotBlank String> algorithms,
+            Map<String, List<Long>> sizes,
+            Map<String, Map<String, Object>> parameters,
+            @Min(1) @Max(10) Integer repetitions) {
+    }
+
+    /**
+     * What one experiment of a study measures.
+     *
+     * @param position the experiment's position in the study's batch
+     * @param label short description
+     * @param algorithm Core algorithm id
+     * @param mode execution mode
+     * @param level threads or workers (scaling), or {@code null} for the sequential baseline and complexity points
+     * @param size problem size (complexity), or {@code null}
+     */
+    public record StudyPoint(int position, String label, String algorithm, String mode, Integer level, Long size) {
+    }
+
+    /**
+     * A study's stored definition: the normalized request and its points.
+     *
+     * @param kind kind
+     * @param repetitions measured runs per experiment
+     * @param warmUpRuns runs at the start of each experiment that warm up the JVM and are not analysed
+     * @param task scaling task
+     * @param levels scaling levels
+     * @param includeSequential whether the scaling study has a sequential baseline
+     * @param algorithms complexity algorithms
+     * @param sizes complexity sizes per algorithm
+     * @param parameters complexity parameters per algorithm
+     * @param localCores processors of the application's machine when the study was created
+     * @param points the experiments, in batch order
+     */
+    public record StudyDefinition(StudyKind kind, int repetitions, int warmUpRuns, TaskDraft task, List<Integer> levels,
+            boolean includeSequential, List<String> algorithms, Map<String, List<Long>> sizes,
+            Map<String, Map<String, Object>> parameters, int localCores, List<StudyPoint> points) {
+    }
+
+    /**
+     * The measurements of one point.
+     *
+     * @param position batch position
+     * @param label description
+     * @param algorithm algorithm
+     * @param mode mode
+     * @param level threads or workers
+     * @param size problem size
+     * @param experimentId the experiment, or {@code null} if it was deleted
+     * @param status the experiment's status
+     * @param completedRuns completed measured runs (warm-up runs excluded)
+     * @param repetitions measured runs requested
+     * @param timeMs median of Core's execution time (or wall time, see the basis), or {@code null}
+     * @param timeCv coefficient of variation of the times, or {@code null} with fewer than two runs
+     * @param memoryBytes median bytes allocated by the computation (Core's {@code allocated_memory}), or {@code null}
+     * @param memoryCv coefficient of variation of the allocated bytes
+     */
+    public record PointResult(int position, String label, String algorithm, String mode, Integer level, Long size,
+            String experimentId, String status, int completedRuns, int repetitions, Double timeMs, Double timeCv,
+            Double memoryBytes, Double memoryCv) {
+    }
+
+    /**
+     * A finding: something the measurements show, in words.
+     *
+     * @param severity {@code INFO}, {@code NOTE} or {@code WARNING}
+     * @param title short title
+     * @param text the finding
+     */
+    public record Finding(String severity, String title, String text) {
+    }
+
+    /**
+     * Scaling analysis.
+     *
+     * @param mode the parallel mode
+     * @param unit {@code threads} or {@code workers}
+     * @param baseline {@code SEQUENTIAL} (the sequential run) or {@code ONE} (one thread or worker), or
+     *        {@code null} without one
+     * @param baselineMs the baseline time
+     * @param localCores processors of the application's machine
+     * @param fit speedup, efficiency, Karp–Flatt and Amdahl, or {@code null} until a baseline and a level have
+     *        completed
+     */
+    public record ScalingView(String mode, String unit, String baseline, Double baselineMs, int localCores,
+            ScalingFit.Result fit) {
+    }
+
+    /**
+     * The fit of one growth class.
+     *
+     * @param complexity class name
+     * @param notation notation
+     * @param relativeError RMS relative error
+     * @param expectedExponent exponent the class predicts over the measured sizes
+     * @param indistinguishable whether it fits as well as the best class
+     */
+    public record FitView(String complexity, String notation, double relativeError, double expectedExponent,
+            boolean indistinguishable) {
+    }
+
+    /**
+     * A measured series compared with a declared class.
+     *
+     * @param declared declared class
+     * @param declaredNotation its notation
+     * @param best best-fitting class, or {@code null}
+     * @param bestNotation its notation
+     * @param measuredExponent log-log slope
+     * @param declaredExponent exponent the declared class predicts
+     * @param noise median coefficient of variation of the repeated runs
+     * @param verdict {@code CONSISTENT}, {@code GROWS_FASTER}, {@code GROWS_SLOWER} or {@code INSUFFICIENT_DATA}
+     * @param explanation the verdict in words
+     * @param fits every class, best first
+     */
+    public record SeriesView(String declared, String declaredNotation, String best, String bestNotation,
+            Double measuredExponent, Double declaredExponent, double noise, String verdict, String explanation,
+            List<FitView> fits) {
+    }
+
+    /**
+     * Complexity analysis of one algorithm.
+     *
+     * @param algorithm Core id
+     * @param displayName name
+     * @param sizeDescription what the size {@code n} is
+     * @param sizeParameters the parameters set to {@code n}
+     * @param note Core's assumptions
+     * @param time measured time against the declared time complexity
+     * @param memory allocated memory against the declared space complexity, or {@code null} if not measured
+     */
+    public record AlgorithmGrowth(String algorithm, String displayName, String sizeDescription,
+            List<String> sizeParameters, String note, SeriesView time, SeriesView memory) {
+    }
+
+    /**
+     * The algorithms' times at a size they were all measured at.
+     *
+     * @param size the size
+     * @param timeMs median time per algorithm
+     * @param fastest the fastest algorithm
+     * @param slowest the slowest algorithm
+     * @param ratio slowest time divided by fastest time
+     */
+    public record SizeComparison(long size, Map<String, Double> timeMs, String fastest, String slowest,
+            double ratio) {
+    }
+
+    /**
+     * Complexity analysis.
+     *
+     * @param algorithms per algorithm
+     * @param comparison sizes measured for every algorithm (only when their sizes mean the same thing)
+     */
+    public record ComplexityView(List<AlgorithmGrowth> algorithms, List<SizeComparison> comparison) {
+    }
+
+    /**
+     * A study with its analysis.
+     *
+     * @param id id
+     * @param name name
+     * @param kind kind
+     * @param owner owner's user name
+     * @param createdAt creation time
+     * @param status the batch's status
+     * @param batchId the batch, or {@code null}
+     * @param counts experiments by status
+     * @param repetitions measured runs per experiment
+     * @param warmUpRuns warm-up runs per experiment, not analysed
+     * @param complete whether every experiment has finished
+     * @param basis {@code EXECUTION_TIME} (Core's) or {@code WALL_TIME}
+     * @param points every point with its measurements
+     * @param scaling scaling analysis, or {@code null}
+     * @param complexity complexity analysis, or {@code null}
+     * @param findings the findings
+     * @param computedAt when the analysis was computed
+     */
+    public record StudyView(String id, String name, StudyKind kind, String owner, Instant createdAt, String status,
+            String batchId, Map<String, Integer> counts, int repetitions, int warmUpRuns, boolean complete, String basis,
+            List<PointResult> points, ScalingView scaling, ComplexityView complexity, List<Finding> findings,
+            Instant computedAt) {
+    }
+
+    /**
+     * A study in a list.
+     *
+     * @param id id
+     * @param name name
+     * @param kind kind
+     * @param owner owner
+     * @param createdAt creation time
+     * @param status status
+     * @param experiments number of experiments
+     * @param subject the algorithm or algorithms studied
+     */
+    public record StudySummary(String id, String name, StudyKind kind, String owner, Instant createdAt,
+            String status, int experiments, String subject) {
+    }
+}

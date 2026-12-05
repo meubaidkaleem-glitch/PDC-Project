@@ -631,6 +631,112 @@ abstract class ApplicationIntegrationTest {
         admin.patch("/api/v1/settings", Map.of("schedulingPolicy", previous));
     }
 
+    @Test
+    void complexityStudiesCompareMeasuredGrowthWithTheDeclaredComplexity() {
+        List<Integer> sizes = List.of(4_000, 8_000, 16_000, 32_000);
+        Response created = alice.post("/api/v1/studies", Map.of("name", "Sorting growth", "kind", "COMPLEXITY",
+                "algorithms", List.of("sort.merge", "sort.insertion"),
+                "sizes", Map.of("sort.merge", sizes, "sort.insertion", sizes), "repetitions", 2));
+        assertEquals(202, created.status(), created.body());
+        assertEquals(8, created.json().path("points").size());
+        JsonNode study = awaitStudy(alice, created.json().path("id").stringValue());
+        assertTrue(study.path("complete").asBoolean(), study.toString());
+        assertEquals("COMPLETED", study.path("status").stringValue(), study.toString());
+        assertEquals("EXECUTION_TIME", study.path("basis").stringValue());
+        study.path("points").forEach(p -> {
+            assertEquals(2, p.path("completedRuns").asInt(), p.toString());
+            assertTrue(p.path("timeMs").asDouble() > 0, p.toString());
+        });
+
+        Map<String, JsonNode> growth = new HashMap<>();
+        study.path("complexity").path("algorithms").forEach(a -> growth.put(a.path("algorithm").stringValue(), a));
+        JsonNode insertion = growth.get("sort.insertion").path("time");
+        JsonNode merge = growth.get("sort.merge").path("time");
+        assertEquals("QUADRATIC", insertion.path("declared").stringValue());
+        assertEquals("N_LOG_N", merge.path("declared").stringValue());
+        assertTrue(insertion.path("measuredExponent").asDouble() > 1.5, insertion.toString());
+        assertTrue(insertion.path("measuredExponent").asDouble() > merge.path("measuredExponent").asDouble() + 0.4,
+                "insertion sort grows faster than merge sort: " + study);
+        assertTrue(insertion.path("fits").size() > 3 && !insertion.path("explanation").stringValue().isBlank());
+        assertTrue(growth.get("sort.merge").path("memory").path("measuredExponent").isNumber(),
+                "the memory Core's computation allocated is measured: " + growth.get("sort.merge"));
+
+        JsonNode largest = study.path("complexity").path("comparison").get(3);
+        assertEquals(32_000, largest.path("size").asInt());
+        assertEquals("sort.merge", largest.path("fastest").stringValue(), largest.toString());
+        Set<String> titles = new HashSet<>();
+        study.path("findings").forEach(f -> titles.add(f.path("title").stringValue()));
+        assertTrue(titles.containsAll(Set.of("Insertion sort: time", "Merge sort: time", "Growth ranking",
+                "At the largest common size", "What memory means")), titles.toString());
+
+        assertEquals(404, anotherUser().get("/api/v1/studies/" + study.path("id").stringValue()).status());
+        assertTrue(alice.get("/api/v1/studies").body().contains(study.path("id").stringValue()));
+
+        Response unknown = alice.post("/api/v1/studies", Map.of("name", "x", "kind", "COMPLEXITY",
+                "algorithms", List.of("no.such"), "repetitions", 1));
+        assertEquals(400, unknown.status());
+        assertTrue(unknown.body().contains("UNKNOWN_ALGORITHM"), unknown.body());
+        Response tooFew = alice.post("/api/v1/studies", Map.of("name", "x", "kind", "COMPLEXITY",
+                "algorithms", List.of("sort.merge"), "sizes", Map.of("sort.merge", List.of(10, 20))));
+        assertTrue(tooFew.body().contains("INVALID_SIZES"), tooFew.body());
+        Response tooBig = alice.post("/api/v1/studies", Map.of("name", "x", "kind", "COMPLEXITY",
+                "algorithms", List.of("sort.insertion"), "sizes", Map.of("sort.insertion",
+                        List.of(1_000, 2_000, 10_000_000))));
+        assertEquals(400, tooBig.status());
+        assertTrue(tooBig.body().contains("ABOVE_MAXIMUM") || tooBig.body().contains("parameters.size"),
+                "Core's own limits apply to every point: " + tooBig.body());
+    }
+
+    @Test
+    void scalingStudiesMeasureSpeedupAgainstTheSequentialRun() {
+        Response threads = alice.post("/api/v1/studies", Map.of("name", "Primes on threads", "kind", "SCALING",
+                "task", draft("primes.count", Map.of("upperBound", 3_000_000), "MULTITHREADED_CPU"),
+                "levels", List.of(1, 2), "repetitions", 1));
+        assertEquals(202, threads.status(), threads.body());
+        JsonNode study = awaitStudy(alice, threads.json().path("id").stringValue());
+        assertEquals("COMPLETED", study.path("status").stringValue(), study.toString());
+        JsonNode scaling = study.path("scaling");
+        assertEquals("SEQUENTIAL", scaling.path("baseline").stringValue());
+        assertEquals("threads", scaling.path("unit").stringValue());
+        JsonNode points = scaling.path("fit").path("points");
+        assertEquals(2, points.size(), scaling.toString());
+        assertTrue(points.get(1).path("speedup").asDouble() > 0 && points.get(1).path("karpFlatt").isNumber());
+        assertTrue(scaling.path("fit").path("serialFraction").isNumber(), scaling.toString());
+        assertTrue(study.toString().contains("Best speedup"), study.toString());
+
+        // Without levels, a distributed study uses 1, 2, ... up to the workers that can run the task.
+        Response workers = alice.post("/api/v1/studies", Map.of("name", "Primes on workers", "kind", "SCALING",
+                "task", draft("primes.count", Map.of("upperBound", 2_000_000), "DISTRIBUTED_CPU"),
+                "includeSequential", false, "repetitions", 1));
+        assertEquals(202, workers.status(), workers.body());
+        List<Integer> levels = new ArrayList<>();
+        workers.json().path("points").forEach(p -> levels.add(p.path("level").asInt()));
+        assertEquals(List.of(1, 2), levels, "two workers are connected in these tests");
+        JsonNode distributed = awaitStudy(alice, workers.json().path("id").stringValue());
+        assertEquals("ONE", distributed.path("scaling").path("baseline").stringValue(), distributed.toString());
+        assertTrue(distributed.toString().contains("Workers, not cores"));
+
+        Response sequential = alice.post("/api/v1/studies", Map.of("name", "x", "kind", "SCALING",
+                "task", draft("primes.count", Map.of("upperBound", 1000), "SEQUENTIAL_CPU")));
+        assertEquals(400, sequential.status());
+        assertTrue(sequential.body().contains("NOT_PARALLEL"), sequential.body());
+        Response insertion = alice.post("/api/v1/studies", Map.of("name", "x", "kind", "SCALING",
+                "task", draft("sort.insertion", Map.of("size", 1000), "MULTITHREADED_CPU")));
+        assertEquals(400, insertion.status(), "sort.insertion cannot run on threads: " + insertion.body());
+    }
+
+    private static JsonNode awaitStudy(ApiClient client, String id) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(180);
+        while (true) {
+            JsonNode study = client.get("/api/v1/studies/" + id).json();
+            if (study.path("complete").asBoolean()) {
+                return study;
+            }
+            assertTrue(System.nanoTime() < deadline, "study " + id + " did not finish: " + study);
+            sleep(200);
+        }
+    }
+
     private static JsonNode awaitBatch(ApiClient client, String id) {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(120);
         while (true) {

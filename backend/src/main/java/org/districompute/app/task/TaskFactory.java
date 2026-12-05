@@ -267,7 +267,12 @@ public class TaskFactory {
         }
     }
 
-    private int maxThreads() {
+    /**
+     * The largest thread count a multithreaded run may use on this server.
+     *
+     * @return the configured limit, or the available processors
+     */
+    public int maxThreads() {
         return limits.maxThreads() > 0 ? limits.maxThreads() : Runtime.getRuntime().availableProcessors();
     }
 

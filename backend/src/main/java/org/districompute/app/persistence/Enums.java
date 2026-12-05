@@ -52,6 +52,9 @@ public final class Enums {
     /** Result validation outcome. */
     public enum ValidationStatus { VERIFIED, VERIFICATION_FAILED, NOT_VERIFIED }
 
+    /** Kind of a study (docs/studies.md). */
+    public enum StudyKind { SCALING, COMPLEXITY }
+
     /** Format of a stored result file. */
     public enum StorageFormat { CSV, JSON, PNG }
 

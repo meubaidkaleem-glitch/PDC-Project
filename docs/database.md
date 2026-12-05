@@ -33,6 +33,7 @@ audit_events       (logins, submissions, worker and settings changes)
 | `workers` | Host name, endpoint, reported capabilities (JSON), last status and reason, last heartbeat, first registration, last seen, approval, deactivation, notes, counters | Worker id key |
 | `batches`, `experiment_templates` | Batches run their experiments one after another (`experiments.batch_position`); templates are validated tasks ([batches-and-templates.md](batches-and-templates.md)) | Unique template name per owner; position at least 1 |
 | `fault_lab_runs` | Fault lab runs ([fault-lab.md](fault-lab.md)): scenario, seed, algorithm and parameters, the faulty worker's profile (JSON), outcome (JSON), status (`RUNNING`, `COMPLETED`, `FAILED`) | Status check; index on creation time. Their events are `execution_events` rows with `lab_run_id` and `simulated = TRUE` (check constraint), deleted with the lab run |
+| `studies` | Scaling and complexity studies ([studies.md](studies.md)): owner, name, kind (`SCALING`, `COMPLEXITY`), the batch that runs the study, and its definition (JSON: the request and which level or size each batch position measures) | Kind check; foreign keys to the owner and the batch (`ON DELETE SET NULL`); indexes on owner+time and time. The analysis is not stored: it is computed from the batch's experiments when the study is read |
 | `app_settings` | Run-time settings (never secrets) | Key |
 | `audit_events` | Who did what, when, from where | Indexes on time, user+time |
 
@@ -61,6 +62,7 @@ deletes the experiment's result files.
 * `V3__batch_order.sql` adds `experiments.batch_position` (the order of a batch's experiments, at least 1), also
   applied to a database holding data.
 * `V4__image_results.sql` allows `PNG` in `experiment_results.storage_format` (check `ck_results_format`).
+* `V5__studies.sql` adds `studies`.
 * `database/migrations-h2` holds the same migrations for the embedded H2 database of the standalone mode
   ([standalone.md](standalone.md)): same tables, columns, keys, checks and constraint names; only the dialect
   differs (identity columns, `VARCHAR(36)` identifiers, `VARCHAR(65535)` for `TEXT`, separate index statements).

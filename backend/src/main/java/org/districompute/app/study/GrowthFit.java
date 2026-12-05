@@ -18,7 +18,9 @@ import org.districompute.core.algorithm.ComplexityClass;
  * <p>Classes whose error is within {@link #TOLERANCE_FACTOR} × the best error plus a margin cannot be told apart by
  * these measurements; the declared class is consistent with the measurements when it is one of them. The margin is
  * the larger of {@link #TOLERANCE_MARGIN} and the measurements' own noise (the spread of repeated runs), since a
- * difference in fit smaller than the noise says nothing.
+ * difference in fit smaller than the noise says nothing. When the classes that fit equally well range over more than
+ * {@link #MAX_AMBIGUITY} in exponent, the measurements are too noisy, or follow no single class, and no verdict is
+ * given.
  */
 public final class GrowthFit {
 
@@ -30,6 +32,11 @@ public final class GrowthFit {
     static final int MIN_POINTS = 3;
     /** Smallest ratio between the largest and smallest size for a verdict. */
     static final double MIN_SPAN = 4;
+    /**
+     * Largest spread of expected exponents among the classes that fit equally well; beyond it, the measurements
+     * cannot tell, say, O(n) from O(n²), and no verdict is given.
+     */
+    static final double MAX_AMBIGUITY = 1.0;
 
     private GrowthFit() {
     }
@@ -134,6 +141,20 @@ public final class GrowthFit {
                 Numbers.compact(points.get(points.size() - 1).value() / points.get(0).value()), exponent,
                 Math.pow(2, exponent));
         List<String> alike = fits.stream().filter(ClassFit::indistinguishable).map(ClassFit::notation).toList();
+        double lowest = fits.stream().filter(ClassFit::indistinguishable).mapToDouble(ClassFit::expectedExponent)
+                .min().orElse(0);
+        double highest = fits.stream().filter(ClassFit::indistinguishable).mapToDouble(ClassFit::expectedExponent)
+                .max().orElse(0);
+        if (highest - lowest > MAX_AMBIGUITY) {
+            verdict = Verdict.INSUFFICIENT_DATA;
+            explanation = growth + String.format(java.util.Locale.ROOT, " No growth class fits clearly better than "
+                    + "the others (the best fits %s with an error of %.0f%%, and classes from %s to %s fit about as "
+                    + "well%s), so no verdict is given. Use more repetitions or larger sizes.", best.notation(),
+                    100 * fits.get(0).relativeError(), notation(fits, lowest), notation(fits, highest),
+                    noise > TOLERANCE_MARGIN ? String.format(java.util.Locale.ROOT, "; repeated runs differ by %.0f%%",
+                            100 * noise) : "");
+            return new Result(points, fits, best, exponent, declared, declaredExponent, verdict, explanation);
+        }
         if (declared == null) {
             verdict = Verdict.INSUFFICIENT_DATA;
             explanation = growth + " Core declares no class to compare with; the best fit is "
@@ -175,6 +196,11 @@ public final class GrowthFit {
         }
         return new ClassFit(c, c.notation(), coefficient, Math.sqrt(error / points.size()),
                 expectedExponent(c, points), false);
+    }
+
+    private static String notation(List<ClassFit> fits, double exponent) {
+        return fits.stream().filter(f -> f.indistinguishable() && f.expectedExponent() == exponent).findFirst()
+                .map(ClassFit::notation).orElse("?");
     }
 
     static double expectedExponent(ComplexityClass c, List<Point> points) {

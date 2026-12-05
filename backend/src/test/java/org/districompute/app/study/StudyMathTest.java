@@ -76,6 +76,17 @@ class StudyMathTest {
     }
 
     @Test
+    void refusesAVerdictWhenTheNoiseHidesTheGrowth() {
+        // A quadratic series whose small sizes were measured before the just-in-time compiler warmed up.
+        List<Point> distorted = List.of(new Point(2_000, 3.1), new Point(4_000, 2.2), new Point(8_000, 4.0),
+                new Point(16_000, 8.1));
+        GrowthFit.Result result = GrowthFit.fit(distorted, ComplexityClass.QUADRATIC, "the time", 0.25);
+        assertEquals(Verdict.INSUFFICIENT_DATA, result.verdict(), result.explanation());
+        assertTrue(result.explanation().contains("no verdict"), result.explanation());
+        assertTrue(result.explanation().contains("repeated runs differ by 25%"), result.explanation());
+    }
+
+    @Test
     void refusesAVerdictWithoutEnoughData() {
         GrowthFit.Result two = GrowthFit.fit(List.of(new Point(1000, 1), new Point(8000, 8)), ComplexityClass.LINEAR,
                 "the time", 0);

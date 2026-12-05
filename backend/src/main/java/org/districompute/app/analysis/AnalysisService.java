@@ -537,7 +537,7 @@ public class AnalysisService {
      * @param values values in any order
      * @return statistics, or null without values
      */
-    static Stats stats(double[] values) {
+    public static Stats stats(double[] values) {
         if (values.length == 0) {
             return null;
         }
