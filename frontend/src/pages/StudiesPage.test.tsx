@@ -95,8 +95,8 @@ describe('StudiesPage', () => {
   });
 
   it('offers only parallel algorithms for scaling and shows what the backend rejects', async () => {
-    backend({ 'POST /api/v1/studies': { status: 400, body: { code: 'VALIDATION_FAILED', detail: 'The study is not valid',
-      violations: [{ field: 'levels', code: 'TOO_FEW', message: 'needs at least two levels, or the sequential baseline and one level' }] } } });
+    backend({ 'POST /api/v1/studies': { status: 400, body: { code: 'VALIDATION_FAILED', detail: 'A speedup needs at least two measurements: add a level or the sequential baseline',
+      violations: [{ field: 'levels', code: 'TOO_FEW', message: 'A speedup needs at least two measurements: add a level or the sequential baseline' }] } } });
     renderApp('/studies');
     const select = await screen.findByLabelText('Algorithm');
     const options = within(select).getAllByRole('option').map((o) => o.getAttribute('value'));
@@ -110,6 +110,6 @@ describe('StudiesPage', () => {
     await userEvent.type(screen.getByLabelText('Numbers of threads'), '4');
     await userEvent.click(screen.getByLabelText(/Also run it sequentially/));
     await userEvent.click(screen.getByRole('button', { name: /Start the scaling study/ }));
-    expect(await screen.findAllByText('needs at least two levels, or the sequential baseline and one level')).not.toHaveLength(0);
+    expect(await screen.findAllByText('A speedup needs at least two measurements: add a level or the sequential baseline')).not.toHaveLength(0);
   });
 });
