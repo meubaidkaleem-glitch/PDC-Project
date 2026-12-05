@@ -41,12 +41,13 @@ deletes the experiment's result files.
 
 ## 2. What is not stored in tables
 
-* **Results** are files in `<dataDir>/results/<experimentId>/run-<n>.csv|json`. `experiment_results.storage_ref`
-  points to them. Before writing a value, the application recomputes its digest with Core and compares it with the
+* **Results** are files in `<dataDir>/results/<experimentId>/run-<n>.csv|json|png` (matrices and arrays as CSV,
+  Core's images as PNG, anything else as JSON). `experiment_results.storage_ref` points to them. Before writing a value, the application recomputes its digest with Core and compares it with the
   verified digest (`stored_digest_match`). Values larger than `districompute.storage.max-result-bytes` keep only
   Core's summary.
-* **Uploaded inputs** are files in `<dataDir>/inputs/<id>.bin` (parsed numbers), with metadata in
-  `<id>.json`: owner, parameter, shape, original name, size, SHA-256. Experiments refer to them by id in their
+* **Uploaded inputs** are files in `<dataDir>/inputs/<id>.bin` (parsed numbers, or a picture's `0xRRGGBB` pixels
+  row by row), with metadata in `<id>.json`: owner, parameter, shape, original name, size, SHA-256 and, for a
+  picture, its format. Experiments refer to them by id in their
   parameters.
 * **Secrets** (cluster secret, database password, initial administrator password) come from environment variables
   or files and are never stored in the database. Passwords are stored only as BCrypt hashes.
@@ -59,7 +60,8 @@ deletes the experiment's result files.
   database holding V1 data without loss.
 * `V3__batch_order.sql` adds `experiments.batch_position` (the order of a batch's experiments, at least 1), also
   applied to a database holding data.
-* `database/migrations-h2` holds the same three migrations for the embedded H2 database of the standalone mode
+* `V4__image_results.sql` allows `PNG` in `experiment_results.storage_format` (check `ck_results_format`).
+* `database/migrations-h2` holds the same migrations for the embedded H2 database of the standalone mode
   ([standalone.md](standalone.md)): same tables, columns, keys, checks and constraint names; only the dialect
   differs (identity columns, `VARCHAR(36)` identifiers, `VARCHAR(65535)` for `TEXT`, separate index statements).
   **Every new migration needs both files**; Hibernate validates the schema at start-up against either database, and

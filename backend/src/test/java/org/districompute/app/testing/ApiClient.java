@@ -159,11 +159,29 @@ public final class ApiClient {
      * @return the response
      */
     public Response upload(String path, String fileName, String contentType, String content) {
+        return upload(path, fileName, contentType, content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Uploads binary content as multipart form data.
+     *
+     * @param path path (with query parameters)
+     * @param fileName file name
+     * @param contentType file content type
+     * @param content file content
+     * @return the response
+     */
+    public Response upload(String path, String fileName, String contentType, byte[] content) {
         String boundary = "----districompute" + UUID.randomUUID();
-        String body = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + fileName
-                + "\"\r\nContent-Type: " + contentType + "\r\n\r\n" + content + "\r\n--" + boundary + "--\r\n";
+        byte[] head = ("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + fileName
+                + "\"\r\nContent-Type: " + contentType + "\r\n\r\n").getBytes(StandardCharsets.UTF_8);
+        byte[] tail = ("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8);
+        byte[] body = new byte[head.length + content.length + tail.length];
+        System.arraycopy(head, 0, body, 0, head.length);
+        System.arraycopy(content, 0, body, head.length, content.length);
+        System.arraycopy(tail, 0, body, head.length + content.length, tail.length);
         return send(request(path).header("Content-Type", "multipart/form-data; boundary=" + boundary)
-                .POST(HttpRequest.BodyPublishers.ofString(body)));
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body)));
     }
 
     /**

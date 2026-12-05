@@ -1,5 +1,6 @@
 package org.districompute.app.execution;
 
+import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -11,10 +12,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
 import org.districompute.app.config.AppProperties;
 import org.districompute.app.config.JsonSupport;
 import org.districompute.app.persistence.Enums.StorageFormat;
 import org.districompute.core.algorithm.ComputeAlgorithm;
+import org.districompute.core.algorithm.image.RgbImage;
 import org.districompute.core.algorithm.matrix.Matrix;
 import org.districompute.core.registry.AlgorithmRegistry;
 import org.districompute.core.result.TaskResult;
@@ -25,7 +28,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Stores the full result values the coordinator delivers ({@link ResultSink}) as files under
- * {@code <dataDir>/results/<experimentId>/run-<n>.(csv|json)}. Before writing, the value's digest is recomputed with
+ * {@code <dataDir>/results/<experimentId>/run-<n>.(csv|json|png)}: matrices and arrays as CSV, images as PNG,
+ * anything else as JSON. Before writing, the value's digest is recomputed with
  * Core's {@code summarize} and compared with the digest Core verified, so a stored file is known to be the verified
  * result. Values larger than {@code districompute.storage.max-result-bytes} keep only Core's summary.
  */
@@ -33,7 +37,7 @@ import org.springframework.stereotype.Service;
 public class ResultStore {
 
     private static final Logger LOG = LoggerFactory.getLogger(ResultStore.class);
-    private static final Pattern SAFE = Pattern.compile("[0-9a-f-]{36}/run-[0-9]{1,3}\\.(csv|json)");
+    private static final Pattern SAFE = Pattern.compile("[0-9a-f-]{36}/run-[0-9]{1,3}\\.(csv|json|png)");
 
     private final Path root;
     private final long maxBytes;
@@ -55,8 +59,8 @@ public class ResultStore {
      * @param format file format, or {@code null}
      * @param sizeBytes file size, or {@code null}
      * @param digestMatches whether the recomputed digest equals Core's verified digest
-     * @param rows rows of a CSV result (matrix rows or array length), or {@code null}
-     * @param columns columns of a CSV result, or {@code null}
+     * @param rows rows of a CSV result (matrix rows or array length) or height of an image, or {@code null}
+     * @param columns columns of a CSV result or width of an image, or {@code null}
      * @param note explanation when the value was not stored, or {@code null}
      */
     public record Stored(String ref, StorageFormat format, Long sizeBytes, Boolean digestMatches, Integer rows,
@@ -99,13 +103,18 @@ public class ResultStore {
                     + " MiB, larger than the configured limit of " + (maxBytes >> 20) + " MiB");
         }
         boolean csv = value instanceof Matrix || value instanceof long[] || value instanceof double[];
-        String ref = experimentId + "/run-" + runIndex + (csv ? ".csv" : ".json");
+        String extension = value instanceof RgbImage ? ".png" : csv ? ".csv" : ".json";
+        String ref = experimentId + "/run-" + runIndex + extension;
         Path file = root.resolve(ref);
         try {
             Files.createDirectories(file.getParent());
             int rows;
             int columns;
-            if (value instanceof Matrix m) {
+            if (value instanceof RgbImage image) {
+                writePng(file, image);
+                return new Stored(ref, StorageFormat.PNG, Files.size(file), matches, image.height(), image.width(),
+                        null);
+            } else if (value instanceof Matrix m) {
                 writeMatrix(file, m);
                 rows = m.rows();
                 columns = m.cols();
@@ -207,6 +216,10 @@ public class ResultStore {
     }
 
     private static long estimateBytes(Object value) {
+        if (value instanceof RgbImage image) {
+            // Uncompressed RGB is the most PNG can need, apart from a small per-row and per-chunk overhead.
+            return (long) image.width() * image.height() * 3 + image.height() + 1024;
+        }
         if (value instanceof Matrix m) {
             return (long) m.rows() * m.cols() * 24;
         }
@@ -217,6 +230,14 @@ public class ResultStore {
             return doubles.length * 25L;
         }
         return 0;
+    }
+
+    private static void writePng(Path file, RgbImage image) throws IOException {
+        BufferedImage buffered = new BufferedImage(image.width(), image.height(), BufferedImage.TYPE_INT_RGB);
+        buffered.setRGB(0, 0, image.width(), image.height(), image.pixels(), 0, image.width());
+        if (!ImageIO.write(buffered, "png", file.toFile())) {
+            throw new IOException("No PNG writer is available");
+        }
     }
 
     private static void writeMatrix(Path file, Matrix m) throws IOException {

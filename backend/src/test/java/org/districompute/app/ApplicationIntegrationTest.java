@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -21,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import javax.imageio.ImageIO;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -665,6 +669,69 @@ abstract class ApplicationIntegrationTest {
                 "application/x-msdownload", "MZ").status());
         assertEquals(200, admin.get("/api/v1/inputs/" + a).status(), "administrators may read uploads");
         assertEquals(404, anotherUser().get("/api/v1/inputs/" + a).status(), "other users may not");
+    }
+
+    @Test
+    void uploadedPicturesAreFilteredAndStoredAsPng() throws IOException {
+        int width = 23;
+        int height = 17;
+        BufferedImage picture = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                picture.setRGB(x, y, 0x80000000 | (x * 11) << 16 | (y * 15) << 8 | (x + y) * 3);
+            }
+        }
+        JsonNode upload = alice.upload("/api/v1/inputs?algorithm=image.filter&parameter=pixels", "photo.png",
+                "image/png", png(picture)).json();
+        assertEquals("PNG", upload.path("imageFormat").stringValue(), upload.toString());
+        assertEquals(height, upload.path("rows").asInt());
+        assertEquals(width, upload.path("columns").asInt());
+
+        Map<String, Object> task = new LinkedHashMap<>(draft("image.filter", Map.of("filter", "INVERT"),
+                "MULTITHREADED_CPU", Map.of("threads", 3, "targetPartitions", 5)));
+        task.put("inputs", Map.of("pixels", upload.path("id").stringValue()));
+        String id = create("picture", task);
+        JsonNode detail = await(alice, id);
+        assertEquals("COMPLETED", detail.path("summary").path("status").stringValue(), detail.toString());
+        JsonNode preview = alice.get("/api/v1/experiments/" + id + "/runs/1/result/preview").json();
+        assertEquals("PNG", preview.path("format").stringValue(), preview.toString());
+        assertEquals(width, preview.path("totalColumns").asInt());
+        assertEquals(height, preview.path("totalRows").asInt());
+
+        Response inline = alice.get("/api/v1/experiments/" + id + "/runs/1/result/download?inline=true");
+        assertEquals("image/png", inline.contentType());
+        assertTrue(inline.disposition().startsWith("inline"), inline.disposition());
+        BufferedImage result = ImageIO.read(new ByteArrayInputStream(alice.bytes("/api/v1/experiments/" + id
+                + "/runs/1/result/download")));
+        assertEquals(width, result.getWidth());
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                assertEquals(~picture.getRGB(x, y) & 0xFFFFFF, result.getRGB(x, y) & 0xFFFFFF, x + "," + y);
+            }
+        }
+
+        Response huge = alice.upload("/api/v1/inputs?algorithm=image.filter&parameter=pixels", "huge.png",
+                "image/png", png(new BufferedImage(4096, 2048, BufferedImage.TYPE_INT_RGB)));
+        assertEquals("IMAGE_TOO_LARGE", huge.json().path("code").stringValue(), huge.body());
+        Response fake = alice.upload("/api/v1/inputs?algorithm=image.filter&parameter=pixels", "fake.png",
+                "image/png", "1,2,3");
+        assertEquals("NOT_AN_IMAGE", fake.json().path("code").stringValue(), fake.body());
+        Response elsewhere = alice.upload("/api/v1/inputs?algorithm=sort.merge&parameter=values", "photo.png",
+                "image/png", png(picture));
+        assertEquals("NOT_AN_IMAGE_INPUT", elsewhere.json().path("code").stringValue(), elsewhere.body());
+
+        String rendered = create("mandelbrot", draft("image.mandelbrot", Map.of("width", 64, "height", 48),
+                "DISTRIBUTED_CPU", Map.of("maxWorkers", 2)));
+        assertEquals("COMPLETED", await(alice, rendered).path("summary").path("status").stringValue());
+        BufferedImage fractal = ImageIO.read(new ByteArrayInputStream(alice.bytes("/api/v1/experiments/" + rendered
+                + "/runs/1/result/download")));
+        assertEquals(48, fractal.getHeight(), "results computed on workers are stored as pictures too");
+    }
+
+    private static byte[] png(BufferedImage image) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
     }
 
     @Test

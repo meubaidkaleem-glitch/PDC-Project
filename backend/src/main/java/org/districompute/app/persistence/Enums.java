@@ -53,7 +53,7 @@ public final class Enums {
     public enum ValidationStatus { VERIFIED, VERIFICATION_FAILED, NOT_VERIFIED }
 
     /** Format of a stored result file. */
-    public enum StorageFormat { CSV, JSON }
+    public enum StorageFormat { CSV, JSON, PNG }
 
     /** Severity of an execution event. */
     public enum Severity { INFO, WARN, ERROR }

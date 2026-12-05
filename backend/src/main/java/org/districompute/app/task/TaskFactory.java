@@ -133,6 +133,14 @@ public class TaskFactory {
             }
             stored.put(e.getKey(), Map.of("upload", meta.id(), "values", meta.count()));
             uploads.put(e.getKey(), meta);
+            if (meta.imageFormat() != null) {
+                // A picture brings its own size.
+                for (Map.Entry<String, Long> size : Map.of(ImageInputs.WIDTH, (long) meta.columns(),
+                        ImageInputs.HEIGHT, (long) meta.rows()).entrySet()) {
+                    parameters.put(size.getKey(), size.getValue());
+                    stored.put(size.getKey(), size.getValue());
+                }
+            }
         }
         InputSource source = !uploads.isEmpty() ? InputSource.UPLOAD
                 : ParameterValues.largestArray(parameters) > 0 && hasInlineChoice(info) ? InputSource.INLINE

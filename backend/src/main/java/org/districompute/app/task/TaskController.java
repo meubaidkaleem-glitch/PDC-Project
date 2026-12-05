@@ -75,7 +75,8 @@ public class TaskController {
     }
 
     /**
-     * Uploads a CSV or text file of numbers for an array parameter.
+     * Uploads a CSV or text file of numbers for an array parameter, or a picture (PNG, JPEG, GIF, BMP) for the
+     * pixels of an image algorithm ({@link ImageInputs}).
      *
      * @param file the file
      * @param algorithm Core algorithm id
@@ -88,6 +89,12 @@ public class TaskController {
     public InputMeta upload(@RequestParam("file") MultipartFile file, @RequestParam String algorithm,
             @RequestParam String parameter) throws IOException {
         AlgorithmInfo info = catalog.find(algorithm).orElseThrow(() -> ApiException.notFound("Algorithm", algorithm));
+        if (InputStore.isImage(file)) {
+            ImageInputs.Limits limits = ImageInputs.limits(info.descriptor(), parameter).orElseThrow(
+                    () -> ApiException.badRequest("NOT_AN_IMAGE_INPUT", parameter + " of " + algorithm
+                            + " does not take pictures; upload a .csv or .txt file of numbers"));
+            return inputs.storeImage(file, currentUser.require(), algorithm, parameter, limits);
+        }
         ParameterSpec spec = info.descriptor().parameters().stream().filter(p -> p.name().equals(parameter))
                 .findFirst().orElseThrow(() -> ApiException.badRequest("NOT_AN_INPUT", parameter
                         + " is not a parameter of " + algorithm));

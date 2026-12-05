@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.districompute.app.api.ApiException;
 import org.districompute.app.config.AppProperties;
@@ -30,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Run results: Core's summary, a bounded preview, and the full stored value as a download (never loaded whole into
- * the browser).
+ * the browser, except images, which the browser shows from the download URL).
  */
 @RestController
 @RequestMapping("/api/v1/experiments/{id}/runs/{runIndex}/result")
@@ -68,7 +69,8 @@ public class ResultController {
     }
 
     /**
-     * The first rows and columns of a stored CSV result, or a small JSON result whole.
+     * The first rows and columns of a stored CSV result, a small JSON result whole, or the size of an image (whose
+     * pixels the browser loads from the download URL).
      *
      * @param id experiment
      * @param runIndex run
@@ -84,6 +86,11 @@ public class ResultController {
         ExperimentResult result = record(id, runIndex);
         if (result.getStorageRef() == null) {
             throw ApiException.notFound("Stored value of run", runIndex);
+        }
+        if (result.getStorageFormat() == StorageFormat.PNG) {
+            Map<String, Object> summary = experiments.resultView(result, runIndex).summary();
+            return new Preview("PNG", number(summary, "height", null), number(summary, "width", null), List.of(),
+                    null, false);
         }
         if (result.getStorageFormat() == StorageFormat.JSON) {
             Path file = store.resolve(result.getStorageRef());
@@ -108,21 +115,30 @@ public class ResultController {
      *
      * @param id experiment
      * @param runIndex run
+     * @param inline whether an image is shown in the browser rather than saved (ignored for other formats)
      * @return the file
      */
     @GetMapping("/download")
-    public ResponseEntity<Resource> download(@PathVariable String id, @PathVariable int runIndex) {
+    public ResponseEntity<Resource> download(@PathVariable String id, @PathVariable int runIndex,
+            @RequestParam(defaultValue = "false") boolean inline) {
         ExperimentResult result = record(id, runIndex);
         if (result.getStorageRef() == null) {
             throw ApiException.notFound("Stored value of run", runIndex);
         }
         Path file = store.resolve(result.getStorageRef());
-        String extension = result.getStorageFormat() == StorageFormat.JSON ? "json" : "csv";
-        String name = "result-" + id.substring(0, 8) + "-run" + runIndex + "." + extension;
-        return ResponseEntity.ok().contentType(result.getStorageFormat() == StorageFormat.JSON
-                ? MediaType.APPLICATION_JSON : new MediaType("text", "csv", StandardCharsets.UTF_8))
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name).build()
-                        .toString())
+        StorageFormat format = result.getStorageFormat();
+        String name = "result-" + id.substring(0, 8) + "-run" + runIndex + "." + format.name().toLowerCase(
+                Locale.ROOT);
+        MediaType type = switch (format) {
+            case JSON -> MediaType.APPLICATION_JSON;
+            case PNG -> MediaType.IMAGE_PNG;
+            case CSV -> new MediaType("text", "csv", StandardCharsets.UTF_8);
+        };
+        ContentDisposition disposition = inline && format == StorageFormat.PNG
+                ? ContentDisposition.inline().filename(name).build()
+                : ContentDisposition.attachment().filename(name).build();
+        return ResponseEntity.ok().contentType(type)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .body(new FileSystemResource(file));
     }
 
@@ -145,9 +161,9 @@ public class ResultController {
     /**
      * A bounded view of a result.
      *
-     * @param format {@code CSV} or {@code JSON}
-     * @param totalRows rows of the full value, if known
-     * @param totalColumns columns of the full value, if known
+     * @param format {@code CSV}, {@code JSON} or {@code PNG}
+     * @param totalRows rows of the full value (height of an image), if known
+     * @param totalColumns columns of the full value (width of an image), if known
      * @param rows the first rows (CSV)
      * @param json the whole JSON result, if small
      * @param truncated whether the preview shows only part of the value

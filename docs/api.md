@@ -83,7 +83,7 @@ events (`TASK_PROGRESS`, `ATTEMPT_PROGRESS`) are streamed but not stored, so the
 |---|---|
 | `POST /tasks/validate` | Application limits plus Core's validation; answers Core's workload analysis |
 | `POST /tasks/analyze` | Validation plus the execution strategy advice (`AdviceView`, [advisor.md](advisor.md)) |
-| `POST /inputs?algorithm=&parameter=` | Upload a `.csv` or `.txt` file of numbers for an array parameter (multipart field `file`) |
+| `POST /inputs?algorithm=&parameter=` | Upload a `.csv` or `.txt` file of numbers for an array parameter, or a `.png`, `.jpg`, `.gif` or `.bmp` picture for the `pixels` of an image algorithm (multipart field `file`). A picture's size is checked against Core's limits before it is decoded; its metadata has `imageFormat`, `rows` (height) and `columns` (width) |
 | `GET /inputs/{id}` | An upload's metadata (owner or admin) |
 | `POST /expressions/polynomial` | Parse `{"expression": "3x^2 - 2x + 1", "variable": "x"}` into ascending coefficients |
 
@@ -105,7 +105,8 @@ A task (`TaskDraft`) is:
 
 Only `algorithm` and `execution.mode` are required. Settings that do not apply to the mode are ignored, for
 example `threads` outside `MULTITHREADED_CPU`, or the scheduling settings outside `DISTRIBUTED_CPU`. Arrays with
-more than 10 000 values must be uploaded.
+more than 10 000 values must be uploaded. A task whose `pixels` input is an uploaded picture gets the picture's
+`width` and `height`, whatever the draft says.
 
 ### Experiments
 
@@ -122,8 +123,8 @@ more than 10 000 values must be uploaded.
 | `POST /experiments/{id}/rerun` | New experiment with the same configuration (`202`) |
 | `DELETE /experiments/{id}` | Delete a finished experiment with its runs, events and stored results (`204`) |
 | `GET /experiments/{id}/runs/{n}/result` | Result of run `n`: Core's summary and digest, validation, storage |
-| `GET /experiments/{id}/runs/{n}/result/preview?rows=&columns=` | First rows and columns of a stored CSV result, or a small JSON result |
-| `GET /experiments/{id}/runs/{n}/result/download` | The full stored value (CSV or JSON file) |
+| `GET /experiments/{id}/runs/{n}/result/preview?rows=&columns=` | First rows and columns of a stored CSV result, a small JSON result, or the size of a PNG result (`format: "PNG"`, `totalRows` = height, `totalColumns` = width) |
+| `GET /experiments/{id}/runs/{n}/result/download?inline=` | The full stored value (CSV, JSON or PNG file); `inline=true` lets the browser show a PNG instead of saving it |
 
 ### Tasks (one run each)
 

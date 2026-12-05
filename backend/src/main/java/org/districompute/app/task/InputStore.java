@@ -1,6 +1,8 @@
 package org.districompute.app.task;
 
+import java.awt.image.BufferedImage;
 import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -16,10 +18,15 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import org.districompute.app.api.ApiException;
 import org.districompute.app.config.AppProperties;
 import org.districompute.app.persistence.AppUser;
@@ -28,8 +35,10 @@ import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Uploaded numeric inputs (CSV or plain text). Files are parsed immediately into numbers, stored under a generated
- * id (never the uploaded name) as a compact binary file plus metadata, and owned by the uploading user.
+ * Uploaded inputs: numbers (CSV or plain text) and pictures (PNG, JPEG, GIF or BMP, for the parameters
+ * {@link ImageInputs} names). Files are converted immediately into numbers, stored under a generated id (never the
+ * uploaded name) as a compact binary file plus metadata, and owned by the uploading user. A picture becomes its
+ * {@code 0xRRGGBB} pixels row by row; transparency is dropped and only the first frame of an animation is used.
  */
 @Service
 public class InputStore {
@@ -38,6 +47,16 @@ public class InputStore {
     private static final Pattern SEPARATORS = Pattern.compile("[,;\\t ]+");
     private static final List<String> ACCEPTED_TYPES = List.of("text/csv", "text/plain", "application/csv",
             "application/vnd.ms-excel", "application/octet-stream");
+    /** Picture formats by file extension, with the media types browsers send for them. */
+    private static final Map<String, String> IMAGE_FORMATS = Map.of(".png", "PNG", ".jpg", "JPEG", ".jpeg", "JPEG",
+            ".gif", "GIF", ".bmp", "BMP");
+    private static final List<String> IMAGE_TYPES = List.of("image/png", "image/jpeg", "image/gif", "image/bmp",
+            "image/x-ms-bmp", "application/octet-stream");
+
+    static {
+        // Decode in memory; never spill uploaded bytes to temporary files.
+        ImageIO.setUseCache(false);
+    }
 
     private final Path directory;
     private final long maxBytes;
@@ -66,9 +85,22 @@ public class InputStore {
      * @param bytes uploaded size
      * @param sha256 SHA-256 of the uploaded bytes
      * @param uploadedAt upload time
+     * @param imageFormat format of an uploaded picture ({@code PNG}, {@code JPEG}, {@code GIF} or {@code BMP}), whose
+     *        height and width are {@code rows} and {@code columns}; {@code null} for numbers
      */
     public record InputMeta(String id, Long ownerId, String algorithm, String parameter, String elementType,
-            int count, int rows, int columns, String fileName, long bytes, String sha256, Instant uploadedAt) {
+            int count, int rows, int columns, String fileName, long bytes, String sha256, Instant uploadedAt,
+            String imageFormat) {
+    }
+
+    /**
+     * Whether an upload is a picture, judged by its file name.
+     *
+     * @param file the upload
+     * @return whether its extension is a picture format
+     */
+    public static boolean isImage(MultipartFile file) {
+        return imageFormat(displayName(file.getOriginalFilename())) != null;
     }
 
     /**
@@ -85,15 +117,8 @@ public class InputStore {
      */
     public InputMeta store(MultipartFile file, AppUser owner, String algorithm, String parameter, boolean integral,
             int maxElements) throws IOException {
-        if (file.isEmpty()) {
-            throw ApiException.badRequest("EMPTY_FILE", "The uploaded file is empty");
-        }
-        if (file.getSize() > maxBytes) {
-            throw new ApiException(org.springframework.http.HttpStatus.CONTENT_TOO_LARGE, "UPLOAD_TOO_LARGE",
-                    "The file has " + file.getSize() + " bytes; the limit is " + maxBytes, List.of());
-        }
-        String type = file.getContentType() == null ? "application/octet-stream"
-                : file.getContentType().toLowerCase(Locale.ROOT).split(";")[0].trim();
+        checkSize(file);
+        String type = contentType(file);
         String name = displayName(file.getOriginalFilename());
         String lower = name.toLowerCase(Locale.ROOT);
         if (!ACCEPTED_TYPES.contains(type) || !(lower.endsWith(".csv") || lower.endsWith(".txt"))) {
@@ -105,10 +130,115 @@ public class InputStore {
         Parsed parsed = parse(text, integral, maxElements);
         String id = UUID.randomUUID().toString();
         InputMeta meta = new InputMeta(id, owner.getId(), algorithm, parameter, integral ? "INTEGER" : "DECIMAL",
-                parsed.count, parsed.rows, parsed.columns, name, bytes.length, sha256(bytes), clock.instant());
+                parsed.count, parsed.rows, parsed.columns, name, bytes.length, sha256(bytes), clock.instant(), null);
+        write(meta, parsed);
+        return meta;
+    }
+
+    /**
+     * Decodes and stores a picture as {@code 0xRRGGBB} pixels, row by row. Its size is read from the header and
+     * checked against Core's limits before any pixel is decoded.
+     *
+     * @param file the upload
+     * @param owner uploading user
+     * @param algorithm Core algorithm id
+     * @param parameter Core parameter that takes the pixels
+     * @param limits Core's limits for the picture
+     * @return the metadata; {@code rows} and {@code columns} are the height and width
+     * @throws IOException if storage fails
+     */
+    public InputMeta storeImage(MultipartFile file, AppUser owner, String algorithm, String parameter,
+            ImageInputs.Limits limits) throws IOException {
+        checkSize(file);
+        String type = contentType(file);
+        String name = displayName(file.getOriginalFilename());
+        String expected = imageFormat(name);
+        if (expected == null || !IMAGE_TYPES.contains(type)) {
+            throw ApiException.badRequest("UNSUPPORTED_FILE_TYPE", "Upload a .png, .jpg, .gif or .bmp picture (got "
+                    + type + ", " + name + ")");
+        }
+        byte[] bytes = file.getBytes();
+        int width;
+        int height;
+        int[] pixels;
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            Iterator<ImageReader> readers = in == null ? null : ImageIO.getImageReaders(in);
+            if (readers == null || !readers.hasNext()) {
+                throw ApiException.badRequest("NOT_AN_IMAGE", "The file is not a PNG, JPEG, GIF or BMP picture");
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                String format = reader.getFormatName().toUpperCase(Locale.ROOT);
+                if (!format.equals(expected)) {
+                    throw ApiException.badRequest("NOT_AN_IMAGE", "The file is named ." + expected.toLowerCase(
+                            Locale.ROOT) + " but contains a " + format + " picture");
+                }
+                width = reader.getWidth(0);
+                height = reader.getHeight(0);
+                checkDimensions(width, height, limits);
+                BufferedImage image = reader.read(0);
+                pixels = image.getRGB(0, 0, width, height, null, 0, width);
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException e) {
+            if (e instanceof ApiException api) {
+                throw api;
+            }
+            throw ApiException.badRequest("UNREADABLE_IMAGE", "The picture could not be decoded: " + e.getMessage());
+        }
+        long[] values = new long[pixels.length];
+        for (int i = 0; i < pixels.length; i++) {
+            values[i] = pixels[i] & 0xFFFFFF;
+        }
+        String id = UUID.randomUUID().toString();
+        InputMeta meta = new InputMeta(id, owner.getId(), algorithm, parameter, "INTEGER", values.length, height,
+                width, name, bytes.length, sha256(bytes), clock.instant(), expected);
+        write(meta, new Parsed(values.length, height, width, values, null));
+        return meta;
+    }
+
+    static void checkDimensions(int width, int height, ImageInputs.Limits limits) {
+        if (width < 1 || height < 1) {
+            throw ApiException.badRequest("EMPTY_IMAGE", "The picture has no pixels");
+        }
+        if (width > limits.maxWidth() || height > limits.maxHeight()) {
+            throw ApiException.badRequest("IMAGE_TOO_LARGE", "The picture is " + width + " × " + height
+                    + " pixels; the largest accepted is " + limits.maxWidth() + " × " + limits.maxHeight());
+        }
+        if ((long) width * height > limits.maxPixels()) {
+            throw ApiException.badRequest("IMAGE_TOO_LARGE", "The picture has " + (long) width * height
+                    + " pixels; at most " + limits.maxPixels() + " can be uploaded (for example 2048 × 2048)");
+        }
+    }
+
+    private void checkSize(MultipartFile file) {
+        if (file.isEmpty()) {
+            throw ApiException.badRequest("EMPTY_FILE", "The uploaded file is empty");
+        }
+        if (file.getSize() > maxBytes) {
+            throw new ApiException(org.springframework.http.HttpStatus.CONTENT_TOO_LARGE, "UPLOAD_TOO_LARGE",
+                    "The file has " + file.getSize() + " bytes; the limit is " + maxBytes, List.of());
+        }
+    }
+
+    private static String contentType(MultipartFile file) {
+        return file.getContentType() == null ? "application/octet-stream"
+                : file.getContentType().toLowerCase(Locale.ROOT).split(";")[0].trim();
+    }
+
+    private static String imageFormat(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        int dot = lower.lastIndexOf('.');
+        return dot < 0 ? null : IMAGE_FORMATS.get(lower.substring(dot));
+    }
+
+    private void write(InputMeta meta, Parsed parsed) throws IOException {
+        boolean integral = parsed.longs != null;
         Files.createDirectories(directory);
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(
-                Files.newOutputStream(directory.resolve(id + ".bin"))))) {
+                Files.newOutputStream(directory.resolve(meta.id() + ".bin"))))) {
             out.writeInt(parsed.count);
             for (int i = 0; i < parsed.count; i++) {
                 if (integral) {
@@ -118,8 +248,7 @@ public class InputStore {
                 }
             }
         }
-        json.writeValue(directory.resolve(id + ".json").toFile(), meta);
-        return meta;
+        json.writeValue(directory.resolve(meta.id() + ".json").toFile(), meta);
     }
 
     /**
