@@ -95,7 +95,7 @@ All of the following were run on 2026-11-24 on a 4-core Linux machine with JDK 2
 | Browser checks | Chromium against the packaged jar in the standalone mode: both study pages, the studies list, picture upload and image results in the light theme, a complexity study in the dark theme, the studies list and both study pages at 390 px width (no horizontal overflow), no console errors ([screenshots](screenshots/) 17–23); the charts' series colours checked for contrast against both backgrounds (where light-theme contrast is low, the same numbers are in tables next to the chart) |
 
 The Compose job of that run failed before building anything: Maven Central answered `429 Too Many Requests` while
-the job resolved a plugin. The job was run again unchanged (see section 6).
+the job resolved a plugin. The job was run again unchanged and passed (attempt 2 of the same run), so every job of the run passed.
 
 CI (`.github/workflows/application-ci.yml`) runs the frontend job, the backend job (with the interface in the jar),
 the end-to-end job, the Compose smoke test and the component suites; section 6 records the run for the final
@@ -209,3 +209,7 @@ CI for commit `2c5ae67` (the last change to code, configuration and tests): run
 [45407664972](https://github.com/meubaidkaleem-glitch/PDC-Project/actions/runs/45407664972) passed all five jobs:
 frontend; backend with the interface in the jar; end-to-end tests with MySQL and worker processes; Docker images and
 the Compose smoke test; Core and Distributed suites at the pinned commits.
+
+CI for commit `082ad70` (the last change to code and tests for image processing and studies before this report was
+updated): run [47535435905](https://github.com/meubaidkaleem-glitch/PDC-Project/actions/runs/47535435905) passed all
+five jobs, the Compose job on its second attempt after Maven Central rate-limited the first (section 3).
