@@ -11,5 +11,7 @@ public enum AlgorithmCategory {
     /** Numerical methods such as integration, root finding and Monte Carlo estimation. */
     NUMERICAL,
     /** Data processing such as searching, filtering, aggregation and statistics. */
-    DATA_PROCESSING
+    DATA_PROCESSING,
+    /** Image generation and processing, such as fractal rendering and image filters. */
+    IMAGE_PROCESSING
 }

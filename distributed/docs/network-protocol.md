@@ -212,7 +212,7 @@ The capability object has its own `schemaVersion`, with the same rules. Core obj
 ## 10. Examples
 
 Produced by the protocol codec (`MessageCodec`) from real Core work units and results, then shortened: base64
-is cut with `…`, and the `REGISTER` example lists three of the ten algorithms.
+is cut with `…`, and the `REGISTER` example lists three of the twelve algorithms.
 
 ### `REGISTER`
 
@@ -257,7 +257,7 @@ is cut with `…`, and the `REGISTER` example lists three of the ten algorithms.
 }
 ```
 
-(The real message lists all 10 distributable Core algorithms.)
+(The real message lists all 12 distributable Core algorithms.)
 
 ### `REGISTER_ACK`
 

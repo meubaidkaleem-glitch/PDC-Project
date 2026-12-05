@@ -8,6 +8,8 @@ import org.districompute.core.algorithm.AlgorithmCategory;
 import org.districompute.core.algorithm.AlgorithmDescriptor;
 import org.districompute.core.algorithm.AlgorithmId;
 import org.districompute.core.algorithm.AlgorithmVersion;
+import org.districompute.core.algorithm.Complexity;
+import org.districompute.core.algorithm.ComplexityClass;
 import org.districompute.core.algorithm.ParameterSpec;
 import org.districompute.core.algorithm.Parameters;
 import org.districompute.core.algorithm.PartitionedAlgorithm;
@@ -48,6 +50,11 @@ public class MonteCarloPiAlgorithm
     private static final long MIN_PARTITION_SAMPLES = 1L << 20;
     private static final double Z_LIMIT = 5.0;
 
+    private static final Complexity COMPLEXITY = Complexity.of("number of random samples", "samples",
+            ComplexityClass.LINEAR, ComplexityClass.CONSTANT,
+            "Samples are generated from a counter, so nothing is stored per sample",
+            2_000_000L, 4_000_000L, 8_000_000L, 16_000_000L, 32_000_000L, 64_000_000L);
+
     private static final AlgorithmDescriptor DESCRIPTOR = new AlgorithmDescriptor(AlgorithmId.of(ID),
             AlgorithmVersion.parse("1.0.0"), "Monte Carlo estimation of pi",
             "Estimates pi from the fraction of random points in the unit square that fall inside the quarter circle.",
@@ -58,7 +65,8 @@ public class MonteCarloPiAlgorithm
             "estimate", "Statistical: |estimate - pi| <= 5 standard errors (false-alarm probability ~6e-7)",
             List.of("Accuracy improves only as 1/sqrt(samples)",
                     "Verification is statistical, not exact; a correct run fails with probability ~6e-7",
-                    "Pseudo-random numbers come from a counter-based generator, not a cryptographic one"));
+                    "Pseudo-random numbers come from a counter-based generator, not a cryptographic one"))
+            .withComplexity(COMPLEXITY);
 
     /**
      * Sampling problem.

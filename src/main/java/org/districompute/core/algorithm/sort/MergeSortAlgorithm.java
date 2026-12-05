@@ -10,6 +10,8 @@ import org.districompute.core.algorithm.AlgorithmCategory;
 import org.districompute.core.algorithm.AlgorithmDescriptor;
 import org.districompute.core.algorithm.AlgorithmId;
 import org.districompute.core.algorithm.AlgorithmVersion;
+import org.districompute.core.algorithm.Complexity;
+import org.districompute.core.algorithm.ComplexityClass;
 import org.districompute.core.algorithm.ParameterSpec;
 import org.districompute.core.algorithm.Parameters;
 import org.districompute.core.algorithm.PartitionedAlgorithm;
@@ -55,6 +57,11 @@ public class MergeSortAlgorithm implements PartitionedAlgorithm<long[], SortChun
 
     private static final int PREVIEW = 5;
 
+    private static final Complexity COMPLEXITY = Complexity.of("number of elements", "size", ComplexityClass.N_LOG_N,
+            ComplexityClass.LINEAR,
+            "Space: the sorted copy and one merge buffer of n elements",
+            125_000L, 250_000L, 500_000L, 1_000_000L, 2_000_000L, 4_000_000L);
+
     private static final AlgorithmDescriptor DESCRIPTOR = new AlgorithmDescriptor(
             AlgorithmId.of(ID), AlgorithmVersion.parse("1.0.0"), "Merge sort",
             "Sorts 64-bit signed integers in ascending order with a top-down merge sort.",
@@ -78,7 +85,8 @@ public class MergeSortAlgorithm implements PartitionedAlgorithm<long[], SortChun
                     "Generated inputs are limited to 10^8 elements and inline inputs to 10^6",
                     "size, distribution and seed are ignored for INLINE input",
                     "Needs about 4 x 8 bytes per element (input, output, merge buffer or sorted runs)",
-                    "Partitioned execution merges the sorted runs sequentially, which limits speedup"));
+                    "Partitioned execution merges the sorted runs sequentially, which limits speedup"))
+            .withComplexity(COMPLEXITY);
 
     @Override
     public AlgorithmDescriptor descriptor() {

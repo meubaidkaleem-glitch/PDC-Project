@@ -88,7 +88,7 @@ class MonitoringApiTest {
         JsonNode one = get("/workers/api-w1", 200);
         assertEquals("ACTIVE", one.path("status").stringValue());
         assertEquals(2, one.path("capabilities").path("maxConcurrentTasks").asInt());
-        assertEquals(10, one.path("capabilities").path("algorithms").size());
+        assertEquals(12, one.path("capabilities").path("algorithms").size());
         assertEquals("NOT_FOUND", get("/workers/nobody", 404).path("error").path("code").stringValue());
 
         JsonNode catalog = get("/catalog", 200);

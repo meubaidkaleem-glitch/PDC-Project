@@ -9,6 +9,14 @@ All notable changes to DistriCompute-Distributed. The project is pre-release (`0
 
 ## [Unreleased] — 0.1.0
 
+### Changed
+
+* **Core updated** (2026-12-05): this branch merges `feature/core-engine` with declared complexities, the image
+  algorithms `image.mandelbrot` and `image.filter`, and the sequential `sort.insertion`. Workers advertise the two
+  image algorithms (12 distributable algorithms); no Distributed code changed. `DistributedExecutionTest` runs all
+  12 on 1 and 3 workers, and the image results are bitwise identical to sequential runs. `sort.insertion` is not
+  distributable, so workers do not offer it.
+
 ### Added
 
 * **Protocol** (`b209326`): versioned newline-delimited JSON over TCP with 11 message types, size-limited framing,

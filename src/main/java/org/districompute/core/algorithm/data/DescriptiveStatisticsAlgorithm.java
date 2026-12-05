@@ -10,6 +10,8 @@ import org.districompute.core.algorithm.AlgorithmCategory;
 import org.districompute.core.algorithm.AlgorithmDescriptor;
 import org.districompute.core.algorithm.AlgorithmId;
 import org.districompute.core.algorithm.AlgorithmVersion;
+import org.districompute.core.algorithm.Complexity;
+import org.districompute.core.algorithm.ComplexityClass;
 import org.districompute.core.algorithm.ParameterSpec;
 import org.districompute.core.algorithm.Parameters;
 import org.districompute.core.algorithm.PartitionedAlgorithm;
@@ -51,7 +53,13 @@ public class DescriptiveStatisticsAlgorithm
     private static final long MIN_CHUNK = 1L << 15;
     private static final double RELATIVE_TOLERANCE = 1e-9;
 
-    private static final AlgorithmDescriptor DESCRIPTOR = buildDescriptor();
+    private static final Complexity COMPLEXITY = Complexity.of("number of values", "size", ComplexityClass.LINEAR,
+            ComplexityClass.CONSTANT,
+            "One pass with running sums (Welford); the input is prepared before the computation",
+            1_000_000L, 2_000_000L, 4_000_000L, 8_000_000L, 16_000_000L);
+
+    private static final AlgorithmDescriptor DESCRIPTOR = buildDescriptor()
+            .withComplexity(COMPLEXITY);
 
     /**
      * Work unit: {@code values[from, to)}, located at {@code offset} in the data set.

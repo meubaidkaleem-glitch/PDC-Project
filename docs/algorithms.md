@@ -8,6 +8,7 @@ generates inputs and verifies results, and its known limitations. The catalog is
 |---|---|---|---|---|
 | `primes.count` | 1.0.0 | Number theory | sequential, multithreaded, distributed-compatible (`RANGE`) | Independent algorithm (exact) |
 | `sort.merge` | 1.0.0 | Sorting | sequential, multithreaded, distributed-compatible (`CHUNK`) | Sortedness and multiset fingerprint |
+| `sort.insertion` | 1.0.0 | Sorting | sequential only | Sortedness and multiset fingerprint (shared with `sort.merge`) |
 | `matrix.add` | 1.0.0 | Linear algebra | sequential, multithreaded, distributed-compatible (`BLOCK_2D`) | Exact recomputation |
 | `matrix.multiply` | 1.0.0 | Linear algebra | sequential, multithreaded, distributed-compatible (`BLOCK_2D`) | Freivalds with a floating-point error bound |
 | `numeric.integrate` | 1.0.0 | Numerical | sequential, multithreaded, distributed-compatible (`RANGE`) | Closed-form antiderivative within error bounds |
@@ -16,6 +17,8 @@ generates inputs and verifies results, and its known limitations. The catalog is
 | `numeric.monte-carlo` | 1.0.0 | Numerical | sequential, multithreaded, distributed-compatible (`RANGE`) | Statistical (5 standard errors) |
 | `data.statistics` | 1.0.0 | Data processing | sequential, multithreaded, distributed-compatible (`CHUNK`) | Independent two-pass recomputation |
 | `data.filter` | 1.0.0 | Data processing | sequential, multithreaded, distributed-compatible (`CHUNK`) | Exact sequential rescan |
+| `image.mandelbrot` | 1.0.0 | Image processing | sequential, multithreaded, distributed-compatible (`RANGE` of rows) | Exact recomputation of up to 65,536 sampled pixels |
+| `image.filter` | 1.0.0 | Image processing | sequential, multithreaded, distributed-compatible (`RANGE` of rows) | Exact recomputation of every pixel |
 
 "Distributed-compatible" means Core provides the partition plan, payload codecs, partial-result validation and
 aggregation. Actual distributed execution needs Contributor 2's runtime. GPU is not implemented for any
@@ -33,6 +36,45 @@ algorithm.
 Partition options come from `constraints.partitioning`: `targetPartitions` or `partitionSize` for ranges and
 chunks, and `blockRows` with `blockCols` (or `targetPartitions` row bands) for matrices. Plans are deterministic.
 `Partitioners.requireExactCover` checks that they cover the input exactly once.
+
+### Declared complexity
+
+Every algorithm declares its time and space complexity in terms of one problem size `n`
+(`AlgorithmDescriptor.complexity()`), so that measurements at several sizes can be compared with the declaration.
+A size study sets each size parameter to `n` and keeps the other parameters at their defaults. Space is the memory
+the computation itself allocates (its output and working memory), not the input, which is prepared before the
+computation starts and is not measured.
+
+| Algorithm | `n` (size parameters) | Time | Space | Suggested sizes |
+|---|---|---|---|---|
+| `primes.count` | upper bound (`upperBound`) | O(n log log n) | O(√n) | 2M … 64M |
+| `sort.merge` | number of elements (`size`) | O(n log n) | O(n) | 125k … 4M |
+| `sort.insertion` | number of elements (`size`) | O(n²) | O(n) | 4k … 64k |
+| `matrix.add` | side of square matrices (`rows`, `cols`) | O(n²) | O(n²) | 256 … 2048 |
+| `matrix.multiply` | side of square matrices (`rowsA`, `colsA`, `rowsB`, `colsB`) | O(n³) | O(n²) | 64 … 512 |
+| `numeric.integrate` | panels (`panels`) | O(n) | O(1) | 1M … 32M |
+| `numeric.polynomial-eval` | points (`points`) | O(n) | O(n) | 500k … 16M |
+| `numeric.root-find` | subintervals (`subintervals`) | O(n) | O(1) | 250k … 8M |
+| `numeric.monte-carlo` | samples (`samples`) | O(n) | O(1) | 2M … 64M |
+| `data.statistics` | values (`size`) | O(n) | O(1) | 1M … 16M |
+| `data.filter` | values (`size`) | O(n) | O(1) | 1M … 16M |
+| `image.mandelbrot` | side of a square image (`width`, `height`) | O(n²) | O(n²) | 128 … 1024 |
+| `image.filter` | side of a square image (`width`, `height`) | O(n²) | O(n²) | 256 … 2048 |
+
+Notes on assumptions:
+
+* `primes.count` keeps one fixed 256 KiB sieve segment, which dominates its O(√n) base primes for every `n` below
+  about 10¹², so its measured memory is nearly constant at practical sizes.
+* `numeric.polynomial-eval` returns one value per point, hence O(n) space.
+* `image.mandelbrot` keeps the view and `maxIterations` fixed, so the work per pixel does not change with `n`;
+  `image.filter` keeps the filter and radius fixed.
+* `numeric.polynomial-eval` and `numeric.root-find` assume a fixed polynomial degree (time O(n·d) in general).
+* `numeric.root-find` returns only the roots it finds and `data.filter` the indices of at most `limit` matches,
+  so their output does not grow with `n`.
+
+Each declaration is checked by `ComplexityTest`: the size parameters are integer parameters of the algorithm,
+the suggested sizes are within their bounds, and every algorithm completes at its smallest suggested size.
+`ComplexityClass.growth(n)` gives each class's growth function, so a measured series can be fitted to it.
 
 ## Deterministic input generation
 
@@ -160,6 +202,66 @@ rigorous tolerances.
 
 Sorting is `sort.merge` (above). Searching and filtering are both served by `data.filter`.
 
+**`sort.insertion`** is straight insertion sort, a quadratic baseline for comparing growth with `sort.merge` in a
+size study. It takes the same parameters (`size` up to 200,000, `values` up to 200,000 inline) and produces the
+same result and digest for the same input. It runs sequentially only: each insertion depends on the sorted prefix
+before it, so it offers no partitioning, and its profile reports `dataDependency = ITERATIVE`.
+
 **Iterative algorithms.** Operations whose steps depend on each other (bisection, Newton iteration, time-stepping
 simulations) cannot be freely partitioned. Core parallelizes only their independent parts (for example root
 isolation), and their profiles report `dataDependency = ITERATIVE`.
+
+## Image processing
+
+Images are `RgbImage`: `width × height` pixels `0xRRGGBB` in row-major order, at most 8192 pixels on a side. Both
+algorithms partition the image into bands of rows (`RANGE` over row indices) and return the bands as
+`image-rows/1` partial results, which are copied into the image. Their summary holds the size, the mean of each
+channel and the digest `sha256` over the size and every pixel.
+
+### `image.mandelbrot` — Mandelbrot set
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `width`, `height` | integer, 1–8192 | 800, 600 | Image size; at most 16,777,216 pixels |
+| `maxIterations` | integer, 1–100,000 | 256 | Iterations before a point counts as inside the set |
+| `centerX`, `centerY` | decimal, −4–4 | −0.5, 0 | Centre of the view in the complex plane |
+| `viewWidth` | decimal, 10⁻¹²–8 | 3 | Width of the view; the height follows from the image's aspect ratio |
+
+* **Algorithm:** escape time. Pixel `(x, y)` samples `c = centerX + (x + ½ − width/2)·s + (centerY − (y + ½ −
+  height/2)·s)·i` with `s = viewWidth / width` and iterates `z ← z² + c` from 0 until `|z| > 2` or
+  `maxIterations`. Points that do not escape are black; the others take the gradient
+  `(9(1−t)t³, 15(1−t)²t², 8.5(1−t)³t)·255` of `t = iterations / maxIterations`.
+* **Bitwise reproducibility:** Java's floating point is strict IEEE-754, so every thread and worker computes
+  identical pixels; tests compare digests for 1, 7 and default partitions and partitions of 3 rows.
+* **Uneven work:** rows that cross the set cost up to `maxIterations` per pixel, others a few iterations. More
+  partitions than threads or workers balance the load.
+* **Verification:** exact recomputation of up to 65,536 pixels spread evenly over the image (every pixel of
+  smaller images), which covers every row; a single changed bit is detected in tests.
+* **Limitations:** double precision limits zooming to view widths of about 10⁻¹².
+
+### `image.filter` — image filters
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `filter` | `GRAYSCALE`, `INVERT`, `SEPIA`, `BOX_BLUR`, `GAUSSIAN_BLUR`, `SHARPEN`, `EDGE_DETECT`, `EMBOSS` | `GAUSSIAN_BLUR` | Filter to apply |
+| `radius` | integer, 1–8 | 2 | Neighbourhood radius of `BOX_BLUR` |
+| `input` | `GENERATED`, `INLINE` | `GENERATED` | Where the image comes from |
+| `width`, `height` | integer, 1–8192 | 1024, 768 | Image size |
+| `seed` | integer | 42 | Noise seed of the generated test image |
+| `pixels` | integer array, values 0–16,777,215, at most 4,194,304 | | `width × height` pixels `0xRRGGBB` in row-major order (`input = INLINE`) |
+
+* **Filters** (integer arithmetic, edges clamped):
+  * `GRAYSCALE`: luminance `(77R + 150G + 29B + 128) / 256`; `INVERT`: `255 − c` per channel; `SEPIA`: the usual
+    sepia matrix in thousandths.
+  * `BOX_BLUR`: rounded mean of the `(2·radius + 1)²` neighbourhood; `GAUSSIAN_BLUR`: 5 × 5 binomial kernel / 256,
+    rounded.
+  * `SHARPEN`: `[0 −1 0; −1 5 −1; 0 −1 0]`; `EMBOSS`: `[−2 −1 0; −1 1 1; 0 1 2]`, both clamped to 0–255.
+  * `EDGE_DETECT`: Sobel on the luminance, `(|Gx| + |Gy|) / 4` clamped, in grey.
+* **Generated input** (`TestPattern`): a red-green gradient, concentric rings, a checkerboard in the lowest
+  quarter and ±16 noise per channel from `CounterRandom` (streams 0–2). It depends only on the size and the seed.
+* **Partitioning:** each work unit (`image-filter-work/1`) carries its rows plus the filter's halo (2 rows for the
+  Gaussian, `radius` for the box blur, 1 for 3 × 3 kernels, 0 for point filters), so partitions are independent.
+  Results are bitwise identical in every mode.
+* **Verification:** exact recomputation of every output pixel.
+* **Limitations:** 8-bit RGB without transparency. Inline images are limited to 4,194,304 pixels because they
+  travel inside the task's parameters.

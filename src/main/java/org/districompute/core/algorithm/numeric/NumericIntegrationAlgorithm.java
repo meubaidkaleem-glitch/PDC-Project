@@ -9,6 +9,8 @@ import org.districompute.core.algorithm.AlgorithmCategory;
 import org.districompute.core.algorithm.AlgorithmDescriptor;
 import org.districompute.core.algorithm.AlgorithmId;
 import org.districompute.core.algorithm.AlgorithmVersion;
+import org.districompute.core.algorithm.Complexity;
+import org.districompute.core.algorithm.ComplexityClass;
 import org.districompute.core.algorithm.ParameterSpec;
 import org.districompute.core.algorithm.Parameters;
 import org.districompute.core.algorithm.PartitionedAlgorithm;
@@ -49,7 +51,13 @@ public class NumericIntegrationAlgorithm
     private static final double UNIT_ROUNDOFF = 0x1.0p-53;
     private static final long MIN_PARTITION_PANELS = 1L << 16;
 
-    private static final AlgorithmDescriptor DESCRIPTOR = descriptor(new ArrayList<>(RealFunction.parameters()));
+    private static final Complexity COMPLEXITY = Complexity.of("number of Simpson panels", "panels",
+            ComplexityClass.LINEAR, ComplexityClass.CONSTANT,
+            "Time for a fixed integrand; the sum is accumulated without storing the panels",
+            1_000_000L, 2_000_000L, 4_000_000L, 8_000_000L, 16_000_000L, 32_000_000L);
+
+    private static final AlgorithmDescriptor DESCRIPTOR = descriptor(new ArrayList<>(RealFunction.parameters()))
+            .withComplexity(COMPLEXITY);
 
     /**
      * Integration problem.

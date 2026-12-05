@@ -9,6 +9,8 @@ import org.districompute.core.algorithm.AlgorithmCategory;
 import org.districompute.core.algorithm.AlgorithmDescriptor;
 import org.districompute.core.algorithm.AlgorithmId;
 import org.districompute.core.algorithm.AlgorithmVersion;
+import org.districompute.core.algorithm.Complexity;
+import org.districompute.core.algorithm.ComplexityClass;
 import org.districompute.core.algorithm.ParameterSpec;
 import org.districompute.core.algorithm.Parameters;
 import org.districompute.core.algorithm.PartitionedAlgorithm;
@@ -41,7 +43,12 @@ public class MatrixAddAlgorithm implements PartitionedAlgorithm<MatrixPair, AddW
     /** Largest supported dimension. */
     public static final int MAX_DIMENSION = 100_000;
 
-    private static final AlgorithmDescriptor DESCRIPTOR = buildDescriptor();
+    private static final Complexity COMPLEXITY = new Complexity("side of the square matrices (n × n)",
+            List.of("rows", "cols"), ComplexityClass.QUADRATIC, ComplexityClass.QUADRATIC, "Space: the n × n result",
+            List.of(256L, 512L, 768L, 1024L, 1536L, 2048L));
+
+    private static final AlgorithmDescriptor DESCRIPTOR = buildDescriptor()
+            .withComplexity(COMPLEXITY);
 
     private static AlgorithmDescriptor buildDescriptor() {
         List<ParameterSpec> parameters = new ArrayList<>();

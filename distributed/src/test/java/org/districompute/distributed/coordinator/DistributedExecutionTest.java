@@ -155,7 +155,7 @@ class DistributedExecutionTest {
     private void runCatalog() throws Exception {
         List<AlgorithmInfo> distributable = CoreFixtures.registry().catalog().stream()
                 .filter(info -> info.capabilities().distributable()).toList();
-        assertEquals(10, distributable.size());
+        assertEquals(12, distributable.size());
         Map<String, TaskHandle> handles = distributable.stream().collect(Collectors.toMap(
                 info -> info.descriptor().id().value(), info -> coordinator.submit(TaskSpec.builder(
                         info.descriptor().id().value()).mode(ExecutionMode.DISTRIBUTED_CPU).build())));

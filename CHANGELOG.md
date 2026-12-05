@@ -1,5 +1,23 @@
 # Release Notes
 
+## Unreleased
+
+### Added
+
+* **Declared complexity.** `AlgorithmDescriptor.complexity()` (`Complexity`, `ComplexityClass`): every built-in
+  algorithm declares its time and space complexity in terms of one problem size, with the parameters that set
+  the size and suggested sizes for a study, so that measurements can be compared with the declaration
+  ([algorithms.md](docs/algorithms.md#declared-complexity)). Backward compatible: the field is optional, and the
+  nine-argument `AlgorithmDescriptor` constructor remains.
+* **Image processing.** Category `IMAGE_PROCESSING` with two partitionable, verified algorithms:
+  `image.mandelbrot` (escape-time rendering of a view of the Mandelbrot set) and `image.filter` (grayscale,
+  invert, sepia, box and Gaussian blur, sharpen, edge detection and emboss on a generated test image or inline
+  pixels). Results are `RgbImage`; partitions are row bands (`image-rows/1`), bitwise identical in every mode
+  ([algorithms.md](docs/algorithms.md#image-processing)). `BinaryPayloadWriter.putInts`,
+  `BinaryPayloadReader.getInts` and `DigestBuilder.putInts` support them.
+* **`sort.insertion`.** Straight insertion sort, sequential only, as a quadratic baseline for comparing growth with
+  `sort.merge`; same parameters, result and digest.
+
 ## 0.1.0 (unreleased, on `feature/core-engine`)
 
 The first complete version of DistriCompute-Core. Integration contract schema: **0.1 (draft)**, pending agreement

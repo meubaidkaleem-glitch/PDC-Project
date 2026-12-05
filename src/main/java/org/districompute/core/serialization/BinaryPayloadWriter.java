@@ -62,6 +62,20 @@ public final class BinaryPayloadWriter {
     }
 
     /**
+     * Writes a range of ints.
+     *
+     * @param values source array
+     * @param from first index, inclusive
+     * @param count number of values
+     * @return this writer
+     */
+    public BinaryPayloadWriter putInts(int[] values, int from, int count) {
+        buffer.asIntBuffer().put(values, from, count);
+        buffer.position(buffer.position() + count * Integer.BYTES);
+        return this;
+    }
+
+    /**
      * Writes a range of longs.
      *
      * @param values source array

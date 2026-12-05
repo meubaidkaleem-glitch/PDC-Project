@@ -8,6 +8,8 @@ import org.districompute.core.algorithm.AlgorithmCategory;
 import org.districompute.core.algorithm.AlgorithmDescriptor;
 import org.districompute.core.algorithm.AlgorithmId;
 import org.districompute.core.algorithm.AlgorithmVersion;
+import org.districompute.core.algorithm.Complexity;
+import org.districompute.core.algorithm.ComplexityClass;
 import org.districompute.core.algorithm.ParameterSpec;
 import org.districompute.core.algorithm.Parameters;
 import org.districompute.core.algorithm.PartitionedAlgorithm;
@@ -44,6 +46,12 @@ public class PrimeCountingAlgorithm implements PartitionedAlgorithm<PrimeRange, 
 
     private static final double MERTENS_CONSTANT = 0.2615;
 
+    private static final Complexity COMPLEXITY = Complexity.of("upper bound of the range (lower bound 0)", "upperBound",
+            ComplexityClass.N_LOG_LOG_N, ComplexityClass.SQUARE_ROOT,
+            "Space: base primes up to √n plus one fixed 256 KiB segment, which dominates for every n below "
+                    + "about 10^12",
+            2_000_000L, 4_000_000L, 8_000_000L, 16_000_000L, 32_000_000L, 64_000_000L);
+
     private static final AlgorithmDescriptor DESCRIPTOR = new AlgorithmDescriptor(
             AlgorithmId.of(ID), AlgorithmVersion.parse("1.0.0"), "Prime counting (segmented sieve)",
             "Counts the prime numbers in the inclusive range [lowerBound, upperBound] using an odd-only segmented "
@@ -59,7 +67,8 @@ public class PrimeCountingAlgorithm implements PartitionedAlgorithm<PrimeRange, 
                     + "pi(lowerBound - 1), compared exactly",
             List.of("upperBound is limited to 10^11",
                     "Cancellation and progress granularity is one segment (2^19 integers)",
-                    "Throughput depends on cache size; no performance figures are claimed without measurement"));
+                    "Throughput depends on cache size; no performance figures are claimed without measurement"))
+            .withComplexity(COMPLEXITY);
 
     @Override
     public AlgorithmDescriptor descriptor() {

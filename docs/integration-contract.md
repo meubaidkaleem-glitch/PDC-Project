@@ -136,9 +136,25 @@ category, parameter schema (name, type, required, default, min, max, allowed val
 verification method, limitations, **supported modes**, partition strategy and GPU compatibility. Supported
 modes are derived from the interfaces the implementation actually provides. They are never hand-declared.
 
+The descriptor may also carry a declared **complexity** (`null` and omitted from JSON when an algorithm declares
+none): the meaning of the problem size `n`, the integer parameters set to `n` (`sizeParameters`), the time and space
+classes (`CONSTANT`, `LOGARITHMIC`, `SQUARE_ROOT`, `LINEAR`, `N_LOG_LOG_N`, `N_LOG_N`, `N_SQRT_N`, `QUADRATIC`,
+`CUBIC`), a note on assumptions and at least three increasing `suggestedSizes`. Every built-in algorithm declares
+one ([algorithms.md](algorithms.md#declared-complexity)). This is a backward-compatible addition: readers that
+ignore unknown fields are unaffected.
+
+```json
+"complexity": {
+  "sizeDescription": "number of elements", "sizeParameters": ["size"],
+  "time": "N_LOG_N", "space": "LINEAR",
+  "note": "Space: the sorted copy and one merge buffer of n elements",
+  "suggestedSizes": [125000, 250000, 500000, 1000000, 2000000, 4000000]
+}
+```
+
 ---
 
-## 5. Resource requirement model — `WorkloadProfile`  *(Core: implemented for all 10 algorithms)*
+## 5. Resource requirement model — `WorkloadProfile`  *(Core: implemented for all 13 algorithms)*
 
 Produced from parameters alone, without allocating the input.
 
@@ -392,6 +408,8 @@ Payload formats (little-endian, framed with magic `DCP1`, format name and CRC-32
 | `sort.merge` | `sort-chunk/1`: offset, length, elements | `sort-run/1`: offset, length, sorted elements |
 | `matrix.add` | `matrix-add-work/1`: block bounds, A and B sub-blocks | `matrix-block/1`: origin, shape, elements |
 | `matrix.multiply` | `matrix-multiply-work/1`: tile edge, block bounds, inner dim, A row band, B column band | `matrix-block/1` |
+| `image.mandelbrot` | `mandelbrot-work/1`: width, height, maxIterations, row range, view (IEEE-754 bits) | `image-rows/1`: first row, width, row count, pixels |
+| `image.filter` | `image-filter-work/1`: filter code, radius, width, image height, row range, band start and rows, band pixels (rows plus halo) | `image-rows/1` |
 
 The JSON envelope (`EncodedPayload`) adds base64, size and a CRC-32C, so tampering in transit is detected. The
 end-to-end behaviour is covered by `DistributedSessionTest`, which simulates the runtime with workers exchanging

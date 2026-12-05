@@ -10,6 +10,8 @@ import org.districompute.core.algorithm.AlgorithmCategory;
 import org.districompute.core.algorithm.AlgorithmDescriptor;
 import org.districompute.core.algorithm.AlgorithmId;
 import org.districompute.core.algorithm.AlgorithmVersion;
+import org.districompute.core.algorithm.Complexity;
+import org.districompute.core.algorithm.ComplexityClass;
 import org.districompute.core.algorithm.ParameterSpec;
 import org.districompute.core.algorithm.Parameters;
 import org.districompute.core.algorithm.PartitionedAlgorithm;
@@ -52,6 +54,11 @@ public class RootFindingAlgorithm
     private static final int MAX_BISECTIONS = 200;
     private static final long MIN_PARTITION = 1L << 12;
 
+    private static final Complexity COMPLEXITY = Complexity.of("number of subintervals scanned for sign changes",
+            "subintervals", ComplexityClass.LINEAR,
+            ComplexityClass.CONSTANT, "Time for a fixed degree; space: only the roots found, independent of n",
+            250_000L, 500_000L, 1_000_000L, 2_000_000L, 4_000_000L, 8_000_000L);
+
     private static final AlgorithmDescriptor DESCRIPTOR = new AlgorithmDescriptor(AlgorithmId.of(ID),
             AlgorithmVersion.parse("1.0.0"), "Polynomial root finding (scan + bisection)",
             "Finds the real roots of a polynomial in [lowerLimit, upperLimit] where it changes sign.",
@@ -72,7 +79,8 @@ public class RootFindingAlgorithm
                     "Two roots closer than one scan subinterval cancel and are not found",
                     "Verification checks reported roots; it cannot prove that none were missed",
                     "Bisection of one root is sequential; only root isolation is parallelized",
-                    "Polynomials only (degree 1 to 63)"));
+                    "Polynomials only (degree 1 to 63)"))
+            .withComplexity(COMPLEXITY);
 
     /**
      * Root-finding problem.
