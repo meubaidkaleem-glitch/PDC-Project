@@ -9,6 +9,8 @@ import org.districompute.core.algorithm.AlgorithmCategory;
 import org.districompute.core.algorithm.AlgorithmDescriptor;
 import org.districompute.core.algorithm.AlgorithmId;
 import org.districompute.core.algorithm.AlgorithmVersion;
+import org.districompute.core.algorithm.Complexity;
+import org.districompute.core.algorithm.ComplexityClass;
 import org.districompute.core.algorithm.ParameterSpec;
 import org.districompute.core.algorithm.Parameters;
 import org.districompute.core.algorithm.PartitionedAlgorithm;
@@ -54,7 +56,13 @@ public class MatrixMultiplyAlgorithm
 
     private static final long VERIFICATION_SEED = 0x5EED_F00DL;
 
-    private static final AlgorithmDescriptor DESCRIPTOR = buildDescriptor();
+    private static final Complexity COMPLEXITY = new Complexity("side of the square matrices (n × n)",
+            List.of("rowsA", "colsA", "rowsB", "colsB"), ComplexityClass.CUBIC, ComplexityClass.QUADRATIC,
+            "Space: the n × n result; the blocked kernel works in place",
+            List.of(64L, 128L, 192L, 256L, 384L, 512L));
+
+    private static final AlgorithmDescriptor DESCRIPTOR = buildDescriptor()
+            .withComplexity(COMPLEXITY);
 
     private static AlgorithmDescriptor buildDescriptor() {
         List<ParameterSpec> parameters = new ArrayList<>();

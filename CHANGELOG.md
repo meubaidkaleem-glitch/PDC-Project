@@ -1,5 +1,15 @@
 # Release Notes
 
+## Unreleased
+
+### Added
+
+* **Declared complexity.** `AlgorithmDescriptor.complexity()` (`Complexity`, `ComplexityClass`): every built-in
+  algorithm declares its time and space complexity in terms of one problem size, with the parameters that set
+  the size and suggested sizes for a study, so that measurements can be compared with the declaration
+  ([algorithms.md](docs/algorithms.md#declared-complexity)). Backward compatible: the field is optional, and the
+  nine-argument `AlgorithmDescriptor` constructor remains.
+
 ## 0.1.0 (unreleased, on `feature/core-engine`)
 
 The first complete version of DistriCompute-Core. Integration contract schema: **0.1 (draft)**, pending agreement

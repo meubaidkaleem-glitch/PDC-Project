@@ -136,6 +136,22 @@ category, parameter schema (name, type, required, default, min, max, allowed val
 verification method, limitations, **supported modes**, partition strategy and GPU compatibility. Supported
 modes are derived from the interfaces the implementation actually provides. They are never hand-declared.
 
+The descriptor may also carry a declared **complexity** (`null` and omitted from JSON when an algorithm declares
+none): the meaning of the problem size `n`, the integer parameters set to `n` (`sizeParameters`), the time and space
+classes (`CONSTANT`, `LOGARITHMIC`, `SQUARE_ROOT`, `LINEAR`, `N_LOG_LOG_N`, `N_LOG_N`, `N_SQRT_N`, `QUADRATIC`,
+`CUBIC`), a note on assumptions and at least three increasing `suggestedSizes`. Every built-in algorithm declares
+one ([algorithms.md](algorithms.md#declared-complexity)). This is a backward-compatible addition: readers that
+ignore unknown fields are unaffected.
+
+```json
+"complexity": {
+  "sizeDescription": "number of elements", "sizeParameters": ["size"],
+  "time": "N_LOG_N", "space": "LINEAR",
+  "note": "Space: the sorted copy and one merge buffer of n elements",
+  "suggestedSizes": [125000, 250000, 500000, 1000000, 2000000, 4000000]
+}
+```
+
 ---
 
 ## 5. Resource requirement model — `WorkloadProfile`  *(Core: implemented for all 10 algorithms)*

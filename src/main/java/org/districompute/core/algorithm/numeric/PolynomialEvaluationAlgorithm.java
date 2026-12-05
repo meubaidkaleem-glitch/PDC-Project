@@ -11,6 +11,8 @@ import org.districompute.core.algorithm.AlgorithmCategory;
 import org.districompute.core.algorithm.AlgorithmDescriptor;
 import org.districompute.core.algorithm.AlgorithmId;
 import org.districompute.core.algorithm.AlgorithmVersion;
+import org.districompute.core.algorithm.Complexity;
+import org.districompute.core.algorithm.ComplexityClass;
 import org.districompute.core.algorithm.ParameterSpec;
 import org.districompute.core.algorithm.Parameters;
 import org.districompute.core.algorithm.PartitionedAlgorithm;
@@ -52,7 +54,13 @@ public class PolynomialEvaluationAlgorithm
     private static final int SAMPLES = 512;
     private static final long MIN_CHUNK = 1L << 14;
 
-    private static final AlgorithmDescriptor DESCRIPTOR = buildDescriptor();
+    private static final Complexity COMPLEXITY = Complexity.of("number of grid points", "points",
+            ComplexityClass.LINEAR, ComplexityClass.LINEAR,
+            "Time for a fixed degree d (O(n·d) in general); space: one value per point",
+            500_000L, 1_000_000L, 2_000_000L, 4_000_000L, 8_000_000L, 16_000_000L);
+
+    private static final AlgorithmDescriptor DESCRIPTOR = buildDescriptor()
+            .withComplexity(COMPLEXITY);
 
     /**
      * Polynomial and points; also used as work unit (a chunk) and partial result (values of a chunk).

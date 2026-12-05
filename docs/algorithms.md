@@ -34,6 +34,40 @@ Partition options come from `constraints.partitioning`: `targetPartitions` or `p
 chunks, and `blockRows` with `blockCols` (or `targetPartitions` row bands) for matrices. Plans are deterministic.
 `Partitioners.requireExactCover` checks that they cover the input exactly once.
 
+### Declared complexity
+
+Every algorithm declares its time and space complexity in terms of one problem size `n`
+(`AlgorithmDescriptor.complexity()`), so that measurements at several sizes can be compared with the declaration.
+A size study sets each size parameter to `n` and keeps the other parameters at their defaults. Space is the memory
+the computation itself allocates (its output and working memory), not the input, which is prepared before the
+computation starts and is not measured.
+
+| Algorithm | `n` (size parameters) | Time | Space | Suggested sizes |
+|---|---|---|---|---|
+| `primes.count` | upper bound (`upperBound`) | O(n log log n) | O(√n) | 2M … 64M |
+| `sort.merge` | number of elements (`size`) | O(n log n) | O(n) | 125k … 4M |
+| `matrix.add` | side of square matrices (`rows`, `cols`) | O(n²) | O(n²) | 256 … 2048 |
+| `matrix.multiply` | side of square matrices (`rowsA`, `colsA`, `rowsB`, `colsB`) | O(n³) | O(n²) | 64 … 512 |
+| `numeric.integrate` | panels (`panels`) | O(n) | O(1) | 1M … 32M |
+| `numeric.polynomial-eval` | points (`points`) | O(n) | O(n) | 500k … 16M |
+| `numeric.root-find` | subintervals (`subintervals`) | O(n) | O(1) | 250k … 8M |
+| `numeric.monte-carlo` | samples (`samples`) | O(n) | O(1) | 2M … 64M |
+| `data.statistics` | values (`size`) | O(n) | O(1) | 1M … 16M |
+| `data.filter` | values (`size`) | O(n) | O(1) | 1M … 16M |
+
+Notes on assumptions:
+
+* `primes.count` keeps one fixed 256 KiB sieve segment, which dominates its O(√n) base primes for every `n` below
+  about 10¹², so its measured memory is nearly constant at practical sizes.
+* `numeric.polynomial-eval` returns one value per point, hence O(n) space.
+* `numeric.polynomial-eval` and `numeric.root-find` assume a fixed polynomial degree (time O(n·d) in general).
+* `numeric.root-find` returns only the roots it finds and `data.filter` the indices of at most `limit` matches,
+  so their output does not grow with `n`.
+
+Each declaration is checked by `ComplexityTest`: the size parameters are integer parameters of the algorithm,
+the suggested sizes are within their bounds, and every algorithm completes at its smallest suggested size.
+`ComplexityClass.growth(n)` gives each class's growth function, so a measured series can be fitted to it.
+
 ## Deterministic input generation
 
 Generated inputs depend only on the parameters, so every node, thread and repetition sees identical data.
