@@ -161,23 +161,26 @@ function Results({ experimentId, results }: { experimentId: string; results: Res
 
 function ResultCard({ experimentId, result }: { experimentId: string; result: ResultView }) {
   const [open, setOpen] = useState(false);
+  const image = result.format === 'PNG';
+  const download = `/api/v1/experiments/${experimentId}/runs/${result.runIndex}/result/download`;
   const preview = useApi<{ format: string; totalRows: number | null; totalColumns: number | null; rows: string[][]; json: string | null; truncated: boolean }>(
-    open && result.stored ? `/api/v1/experiments/${experimentId}/runs/${result.runIndex}/result/preview` : null);
+    open && result.stored && !image ? `/api/v1/experiments/${experimentId}/runs/${result.runIndex}/result/preview` : null);
   const summary = Object.entries(result.summary).filter(([, v]) => typeof v !== 'object' || v === null);
   return (
     <Card title={`Run ${result.runIndex}: ${result.resultType}`}
       actions={<>
         <StatusBadge status={result.validationStatus} />
         {result.stored && <a className="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline dark:text-blue-400"
-          href={`/api/v1/experiments/${experimentId}/runs/${result.runIndex}/result/download`}><Download className="h-4 w-4" aria-hidden />Download {result.format}</a>}
+          href={download}><Download className="h-4 w-4" aria-hidden />Download {result.format}</a>}
       </>}>
+      {image && result.stored && <ResultImage src={`${download}?inline=true`} runIndex={result.runIndex} summary={result.summary} />}
       <KeyValue items={[
         ['Verification', result.validationMethod ?? '—'],
         ['Digest', <span className="font-mono text-xs">{result.digest}</span>],
         ['Stored value', result.stored ? `${result.format}, ${formatBytes(result.sizeBytes)}${result.storedDigestMatch ? ', digest matches the verified result' : ''}` : (result.storageNote ?? 'not stored')],
         ...summary.map(([k, v]) => [k, typeof v === 'number' ? formatNumber(v, 6) : String(v)] as [string, string]),
       ]} />
-      {result.stored && !open && <Button className="mt-3" onClick={() => setOpen(true)}>Show a preview</Button>}
+      {result.stored && !image && !open && <Button className="mt-3" onClick={() => setOpen(true)}>Show a preview</Button>}
       {open && preview.loading && <Spinner label="Loading the preview" />}
       {open && preview.error && <ErrorState error={preview.error} />}
       {open && preview.data && (preview.data.json ? (
@@ -191,6 +194,28 @@ function ResultCard({ experimentId, result }: { experimentId: string; result: Re
         </div>
       ))}
     </Card>
+  );
+}
+
+/**
+ * The stored PNG of an image result, served by the backend (the same file as the download). Small images are
+ * enlarged with visible pixels, so a 64-pixel-wide result is not a speck.
+ */
+function ResultImage({ src, runIndex, summary }: { src: string; runIndex: number; summary: Record<string, unknown> }) {
+  const width = typeof summary.width === 'number' ? summary.width : null;
+  const height = typeof summary.height === 'number' ? summary.height : null;
+  const scale = width !== null && width < 320 ? Math.max(2, Math.floor(640 / width)) : 1;
+  return (
+    <figure className="mb-4">
+      <div className="overflow-auto rounded border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950">
+        <img src={src} alt={`Result image of run ${runIndex}${width !== null && height !== null ? `, ${width} × ${height} pixels` : ''}`}
+          className="max-w-full"
+          style={scale > 1 && width !== null ? { width: width * scale, imageRendering: 'pixelated' } : undefined} />
+      </div>
+      <figcaption className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        The stored PNG{width !== null && height !== null ? `, ${width} × ${height} pixels` : ''}{scale > 1 ? `, shown enlarged ${scale}×` : ''}.
+      </figcaption>
+    </figure>
   );
 }
 

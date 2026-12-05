@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Algorithm } from '../api/types';
 import algorithms from '../test/fixtures/algorithms.json';
+import picture from '../test/fixtures/input-picture.json';
+import { fakeBackend } from '../test/server';
 import { EMPTY_PARAMETERS, ParameterForm, toDraftParameters } from './ParameterForm';
 import type { ParameterState } from './ParameterForm';
 
 const all = algorithms as unknown as Algorithm[];
 const multiply = all.find((a) => a.id === 'matrix.multiply')!;
 const statistics = all.find((a) => a.id === 'data.statistics')!;
+const filter = all.find((a) => a.id === 'image.filter')!;
+
+afterEach(() => vi.unstubAllGlobals());
 
 function Harness({ algorithm, advanced = false, violations = {} }: { algorithm: Algorithm; advanced?: boolean; violations?: Record<string, string> }) {
   const [state, setState] = useState<ParameterState>(EMPTY_PARAMETERS);
@@ -62,6 +67,20 @@ describe('ParameterForm', () => {
     expect(draft().parameters).toEqual({ input: 'INLINE', values: [1, 2.5, 3] });
     await userEvent.type(values, ', x');
     expect(draft().problems.values).toMatch(/numbers/);
+  });
+
+  it('takes a picture for an image filter and fills in its width and height', async () => {
+    const { requests } = fakeBackend({ 'POST /api/v1/inputs': picture });
+    render(<Harness algorithm={filter} />);
+    await userEvent.click(screen.getByLabelText(/Use my data/));
+    // Pixels are not typed in: the picture is uploaded and converted by the backend.
+    expect(screen.queryByPlaceholderText(/Values separated by commas/)).not.toBeInTheDocument();
+    const input = screen.getByLabelText('Upload a picture');
+    expect(input).toHaveAttribute('accept', expect.stringContaining('.png'));
+    await userEvent.upload(input, new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'sunset.png', { type: 'image/png' }));
+    expect(await screen.findByText(/PNG picture, 96 × 64 pixels/)).toBeInTheDocument();
+    expect(requests[0].path).toBe('/api/v1/inputs?algorithm=image.filter&parameter=pixels');
+    expect(draft()).toEqual({ parameters: { input: 'INLINE', width: 96, height: 64 }, inputs: { pixels: picture.id }, problems: {} });
   });
 
   it('shows the violations the backend returned next to their field', () => {

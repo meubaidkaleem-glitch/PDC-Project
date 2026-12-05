@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import algorithms from '../test/fixtures/algorithms.json';
 import events from '../test/fixtures/events.json';
 import experiment from '../test/fixtures/experiment.json';
+import imageExperiment from '../test/fixtures/experiment-image.json';
+import imageLive from '../test/fixtures/live-image.json';
 import live from '../test/fixtures/live.json';
 import { fakeBackend, FakeEventSource } from '../test/server';
 import { renderApp } from '../test/render';
@@ -84,6 +86,25 @@ describe('ExperimentPage', () => {
     renderApp(`/experiments/${id}`);
     await userEvent.click(await screen.findByRole('button', { name: /Cancel/ }));
     expect(requests.some((r) => r.method === 'POST' && r.path === `/api/v1/experiments/${id}/cancel`)).toBe(true);
+  });
+
+  it('shows an image result as the stored picture instead of a table preview', async () => {
+    const imageId = imageExperiment.summary.id;
+    const { requests } = fakeBackend({
+      'GET /api/v1/auth/session': session,
+      [`GET /api/v1/experiments/${imageId}`]: imageExperiment,
+      [`GET /api/v1/experiments/${imageId}/live`]: imageLive,
+      [`GET /api/v1/experiments/${imageId}/events`]: [],
+      'GET /api/v1/algorithms/image.filter': algorithms.find((a) => a.id === 'image.filter')!,
+    });
+    renderApp(`/experiments/${imageId}`);
+    await userEvent.click(await screen.findByRole('tab', { name: /Results/ }));
+    const image = screen.getByRole('img', { name: 'Result image of run 1, 96 × 64 pixels' });
+    expect(image).toHaveAttribute('src', `/api/v1/experiments/${imageId}/runs/1/result/download?inline=true`);
+    expect(screen.getByText(/shown enlarged 6×/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Download PNG/ })).toHaveAttribute('href', `/api/v1/experiments/${imageId}/runs/1/result/download`);
+    expect(screen.queryByRole('button', { name: 'Show a preview' })).not.toBeInTheDocument();
+    expect(requests.some((r) => r.path.endsWith('/result/preview'))).toBe(false);
   });
 
   it('reports an experiment that does not exist or is not visible', async () => {

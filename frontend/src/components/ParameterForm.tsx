@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Upload } from 'lucide-react';
+import { ImageUp, Upload } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type { Algorithm, InputUpload, ParameterSchema } from '../api/types';
 import { Badge, Button, Field, SelectInput, TextArea, TextInput } from './ui';
@@ -14,6 +14,14 @@ export interface ParameterState {
 export const EMPTY_PARAMETERS: ParameterState = { values: {}, uploads: {} };
 
 const isArray = (p: ParameterSchema) => p.type === 'INTEGER_ARRAY' || p.type === 'DECIMAL_ARRAY';
+
+/** Pictures the backend accepts for the pixels of an image algorithm (docs/api.md, uploads). */
+const PICTURE_TYPES = '.png,.jpg,.jpeg,.gif,.bmp,image/png,image/jpeg,image/gif,image/bmp';
+
+/** Whether the parameter takes an uploaded picture: the pixels of an image-processing algorithm. */
+export function takesPicture(algorithm: Algorithm, p: ParameterSchema): boolean {
+  return algorithm.coreCategory === 'IMAGE_PROCESSING' && p.name === 'pixels' && p.type === 'INTEGER_ARRAY';
+}
 
 /** Whether the algorithm lets the user provide data instead of generating it. */
 export function inputChoice(algorithm: Algorithm): ParameterSchema | undefined {
@@ -80,9 +88,11 @@ function isPrimary(p: ParameterSchema, generating: boolean): boolean {
   return p.type === 'INTEGER' || p.type === 'DECIMAL';
 }
 
+/** Parameters filled from an upload: [rows, columns] (a picture's height and width). */
 const DIMENSIONS: Record<string, [string, string][]> = {
   matrixA: [['rowsA', 'colsA'], ['rows', 'cols']],
   matrixB: [['rowsB', 'colsB'], ['rows', 'cols']],
+  pixels: [['height', 'width']],
 };
 
 interface Props {
@@ -151,19 +161,33 @@ export function ParameterForm({ algorithm, state, onChange, advanced, violations
     }
     if (isArray(p)) {
       const uploaded = state.uploads[p.name];
+      const picture = takesPicture(algorithm, p);
       return (
-        <Field key={p.name} label={p.name} hint={hint} error={error} htmlFor={id}>
+        <Field key={p.name} label={picture ? 'Picture' : p.name} hint={picture ? undefined : hint} error={error} htmlFor={id}>
           {p.name === 'coefficients' && <PolynomialInput onParsed={(c) => set(p.name, c.join(', '))} />}
           {uploaded ? (
             <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 p-2 text-sm dark:border-slate-800">
               <Badge tone="green">uploaded</Badge>
               <span className="font-mono text-xs">{uploaded.fileName}</span>
-              <span className="text-slate-500">{uploaded.rows} × {uploaded.columns} = {uploaded.count} values · {formatBytes(uploaded.bytes)}</span>
+              <span className="text-slate-500">{uploaded.imageFormat
+                ? `${uploaded.imageFormat} picture, ${uploaded.columns} × ${uploaded.rows} pixels`
+                : `${uploaded.rows} × ${uploaded.columns} = ${uploaded.count} values`} · {formatBytes(uploaded.bytes)}</span>
               <Button variant="ghost" onClick={() => {
                 const uploads = { ...state.uploads };
                 delete uploads[p.name];
                 onChange({ ...state, uploads });
               }}>Remove</Button>
+            </div>
+          ) : picture ? (
+            <div className="space-y-1">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-slate-300 px-3 py-2 text-sm text-blue-700 hover:bg-slate-50 dark:border-slate-700 dark:text-blue-400 dark:hover:bg-slate-800">
+                <ImageUp className="h-4 w-4" aria-hidden /> Upload a picture (PNG, JPEG, GIF or BMP)
+                <input id={id} type="file" accept={PICTURE_TYPES} className="sr-only" aria-label="Upload a picture"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(p, f); e.target.value = ''; }} />
+              </label>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Width and height are taken from the picture; transparency is dropped.{p.maxLength !== null && ` At most ${p.maxLength.toLocaleString('en')} pixels.`}
+              </p>
             </div>
           ) : (
             <>

@@ -1,0 +1,15 @@
+{
+  "id": "6d8a5e2d-1c1b-4e41-8f74-a56905486ea1",
+  "ownerId": 1,
+  "algorithm": "image.filter",
+  "parameter": "pixels",
+  "elementType": "INTEGER",
+  "count": 6144,
+  "rows": 64,
+  "columns": 96,
+  "fileName": "sunset.png",
+  "bytes": 10485,
+  "sha256": "b31a41772f274bff6744fdb592d7c619f57df5038998824b3d0d7eaee6503b09",
+  "uploadedAt": "2026-12-05T14:58:39.315228248Z",
+  "imageFormat": "PNG"
+}

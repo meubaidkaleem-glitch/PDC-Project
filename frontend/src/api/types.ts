@@ -49,6 +49,18 @@ export interface ModeInfo {
   reason: string | null;
 }
 
+/** Core's declared complexity of an algorithm, as a function of one size n (docs/studies.md). */
+export interface Complexity {
+  sizeDescription: string;
+  sizeParameters: string[];
+  time: string;
+  timeNotation: string;
+  space: string;
+  spaceNotation: string;
+  note: string | null;
+  suggestedSizes: number[];
+}
+
 export interface Algorithm {
   id: string;
   version: string;
@@ -65,6 +77,7 @@ export interface Algorithm {
   distributable: boolean;
   modes: ModeInfo[];
   inputParameters: string[];
+  complexity: Complexity | null;
 }
 
 export interface ExecutionSettings {
@@ -104,6 +117,8 @@ export interface InputUpload {
   bytes: number;
   sha256: string;
   uploadedAt: string;
+  /** PNG, JPEG, GIF or BMP for an uploaded picture (rows × columns = height × width); null for numbers. */
+  imageFormat: string | null;
 }
 
 export interface Workload {
@@ -221,7 +236,7 @@ export interface ResultView {
   validationMethod: string | null;
   validationMessage: string | null;
   stored: boolean;
-  format: 'CSV' | 'JSON' | null;
+  format: 'CSV' | 'JSON' | 'PNG' | null;
   sizeBytes: number | null;
   storedDigestMatch: boolean | null;
   storageNote: string | null;

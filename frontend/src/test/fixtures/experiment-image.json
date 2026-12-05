@@ -1,0 +1,345 @@
+{
+  "summary": {
+    "id": "41df67d4-1b8c-4076-847c-d4357b6012ba",
+    "name": "Edges of the sunset picture",
+    "owner": "admin",
+    "category": "IMAGE_SIGNAL",
+    "algorithm": "image.filter",
+    "algorithmVersion": "1.0.0",
+    "executionMode": "MULTITHREADED_CPU",
+    "recommendedMode": null,
+    "recommendationAccepted": null,
+    "schedulingPolicy": null,
+    "status": "COMPLETED",
+    "repetitions": 1,
+    "completedRuns": 1,
+    "workersUsed": null,
+    "medianWallTimeMs": 26.406771,
+    "createdAt": "2026-12-05T14:58:39.358Z",
+    "startedAt": "2026-12-05T14:58:39.386Z",
+    "completedAt": "2026-12-05T14:58:39.433Z",
+    "durationMs": 47,
+    "errorMessage": null,
+    "batchId": null
+  },
+  "description": null,
+  "parameters": {
+    "filter": "EDGE_DETECT",
+    "input": "INLINE",
+    "pixels": {
+      "upload": "6d8a5e2d-1c1b-4e41-8f74-a56905486ea1",
+      "values": 6144
+    },
+    "width": 96,
+    "height": 64
+  },
+  "inputSource": "UPLOAD",
+  "inputSummary": {
+    "dimensions": {
+      "width": 96,
+      "height": 64
+    },
+    "estimatedOperations": 55296.0,
+    "operationUnit": "pixel reads",
+    "inputBytes": 24576,
+    "outputBytes": 24576,
+    "estimatedPeakMemoryBytes": 49152,
+    "uploads": {
+      "pixels": {
+        "sha256": "b31a41772f274bff6744fdb592d7c619f57df5038998824b3d0d7eaee6503b09",
+        "columns": 96,
+        "values": 6144,
+        "fileName": "sunset.png",
+        "id": "6d8a5e2d-1c1b-4e41-8f74-a56905486ea1",
+        "bytes": 10485,
+        "rows": 64
+      }
+    }
+  },
+  "configuration": {
+    "mode": "MULTITHREADED_CPU",
+    "threads": 2,
+    "targetPartitions": null,
+    "partitionSize": null,
+    "blockRows": null,
+    "blockCols": null,
+    "partitionsPerSlot": null,
+    "schedulingPolicy": null,
+    "maxWorkers": null,
+    "maxAttempts": null,
+    "attemptTimeoutSeconds": null,
+    "timeoutSeconds": null,
+    "maxMemoryMb": null,
+    "priority": null,
+    "repetitions": 1
+  },
+  "adviceBasis": "NONE",
+  "overrideReason": null,
+  "errorCode": null,
+  "runs": [
+    {
+      "id": 57,
+      "runIndex": 1,
+      "coreTaskId": "41df67d4-1b8c-4076-847c-d4357b6012ba-r1",
+      "executionMode": "MULTITHREADED_CPU",
+      "status": "COMPLETED",
+      "threads": 2,
+      "partitions": 8,
+      "workersUsed": null,
+      "submittedAt": "2026-12-05T14:58:39.386Z",
+      "startedAt": "2026-12-05T14:58:39.408Z",
+      "completedAt": "2026-12-05T14:58:39.427Z",
+      "wallTimeMs": 26.406771,
+      "resultDigest": "sha256:eccb81866265fc494231927a8eeba2e7ed5c1bb613c2a024f323fa3e8b4c346c",
+      "verificationPassed": true,
+      "verificationMethod": "exact recomputation of every pixel",
+      "errorCode": null,
+      "errorMessage": null
+    }
+  ],
+  "results": [
+    {
+      "runIndex": 1,
+      "resultType": "image",
+      "summary": {
+        "width": 96,
+        "height": 64,
+        "pixels": 6144,
+        "meanRed": 6.33,
+        "meanGreen": 6.33,
+        "meanBlue": 6.33
+      },
+      "digest": "sha256:eccb81866265fc494231927a8eeba2e7ed5c1bb613c2a024f323fa3e8b4c346c",
+      "validationStatus": "VERIFIED",
+      "validationMethod": "exact recomputation of every pixel",
+      "validationMessage": "Every pixel equals its recomputation bit for bit",
+      "stored": true,
+      "format": "PNG",
+      "sizeBytes": 1937,
+      "storedDigestMatch": true,
+      "storageNote": null
+    }
+  ],
+  "metrics": [
+    {
+      "name": "aggregation_time",
+      "unit": "ms",
+      "source": "CORE",
+      "count": 1,
+      "median": 0.052689,
+      "mean": 0.052689,
+      "min": 0.052689,
+      "max": 0.052689,
+      "stddev": 0.0
+    },
+    {
+      "name": "allocated_memory",
+      "unit": "bytes",
+      "source": "CORE",
+      "count": 1,
+      "median": 161480.0,
+      "mean": 161480.0,
+      "min": 161480.0,
+      "max": 161480.0,
+      "stddev": 0.0
+    },
+    {
+      "name": "busy_time",
+      "unit": "ms",
+      "source": "CORE",
+      "count": 1,
+      "median": 8.892765,
+      "mean": 8.892765,
+      "min": 8.892765,
+      "max": 8.892765,
+      "stddev": 0.0
+    },
+    {
+      "name": "compute_time",
+      "unit": "ms",
+      "source": "CORE",
+      "count": 1,
+      "median": 5.037506,
+      "mean": 5.037506,
+      "min": 5.037506,
+      "max": 5.037506,
+      "stddev": 0.0
+    },
+    {
+      "name": "cpu_time",
+      "unit": "ms",
+      "source": "CORE",
+      "count": 1,
+      "median": 20.0,
+      "mean": 20.0,
+      "min": 20.0,
+      "max": 20.0,
+      "stddev": 0.0
+    },
+    {
+      "name": "cpu_utilization",
+      "unit": "ratio",
+      "source": "DERIVED",
+      "count": 1,
+      "median": 1.4019900969027514,
+      "mean": 1.4019900969027514,
+      "min": 1.4019900969027514,
+      "max": 1.4019900969027514,
+      "stddev": 0.0
+    },
+    {
+      "name": "estimated_operations",
+      "unit": "operations",
+      "source": "CORE",
+      "count": 1,
+      "median": 55296.0,
+      "mean": 55296.0,
+      "min": 55296.0,
+      "max": 55296.0,
+      "stddev": 0.0
+    },
+    {
+      "name": "estimated_peak_memory",
+      "unit": "bytes",
+      "source": "CORE",
+      "count": 1,
+      "median": 49152.0,
+      "mean": 49152.0,
+      "min": 49152.0,
+      "max": 49152.0,
+      "stddev": 0.0
+    },
+    {
+      "name": "execution_time",
+      "unit": "ms",
+      "source": "CORE",
+      "count": 1,
+      "median": 7.132718,
+      "mean": 7.132718,
+      "min": 7.132718,
+      "max": 7.132718,
+      "stddev": 0.0
+    },
+    {
+      "name": "gc_count",
+      "unit": "count",
+      "source": "CORE",
+      "count": 1,
+      "median": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "stddev": 0.0
+    },
+    {
+      "name": "gc_time",
+      "unit": "ms",
+      "source": "CORE",
+      "count": 1,
+      "median": 0.0,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "stddev": 0.0
+    },
+    {
+      "name": "input_preparation_time",
+      "unit": "ms",
+      "source": "CORE",
+      "count": 1,
+      "median": 0.571995,
+      "mean": 0.571995,
+      "min": 0.571995,
+      "max": 0.571995,
+      "stddev": 0.0
+    },
+    {
+      "name": "partitioning_time",
+      "unit": "ms",
+      "source": "CORE",
+      "count": 1,
+      "median": 2.042523,
+      "mean": 2.042523,
+      "min": 2.042523,
+      "max": 2.042523,
+      "stddev": 0.0
+    },
+    {
+      "name": "partitions",
+      "unit": "count",
+      "source": "CORE",
+      "count": 1,
+      "median": 8.0,
+      "mean": 8.0,
+      "min": 8.0,
+      "max": 8.0,
+      "stddev": 0.0
+    },
+    {
+      "name": "scheduling_overhead",
+      "unit": "ms",
+      "source": "CORE",
+      "count": 1,
+      "median": 0.591124,
+      "mean": 0.591124,
+      "min": 0.591124,
+      "max": 0.591124,
+      "stddev": 0.0
+    },
+    {
+      "name": "threads",
+      "unit": "count",
+      "source": "CORE",
+      "count": 1,
+      "median": 2.0,
+      "mean": 2.0,
+      "min": 2.0,
+      "max": 2.0,
+      "stddev": 0.0
+    },
+    {
+      "name": "throughput_operations",
+      "unit": "operations/s",
+      "source": "DERIVED",
+      "count": 1,
+      "median": 7752444.439833455,
+      "mean": 7752444.439833455,
+      "min": 7752444.439833455,
+      "max": 7752444.439833455,
+      "stddev": 0.0
+    },
+    {
+      "name": "validation_time",
+      "unit": "ms",
+      "source": "CORE",
+      "count": 1,
+      "median": 0.934221,
+      "mean": 0.934221,
+      "min": 0.934221,
+      "max": 0.934221,
+      "stddev": 0.0
+    },
+    {
+      "name": "verification_time",
+      "unit": "ms",
+      "source": "CORE",
+      "count": 1,
+      "median": 0.613844,
+      "mean": 0.613844,
+      "min": 0.613844,
+      "max": 0.613844,
+      "stddev": 0.0
+    },
+    {
+      "name": "wall_time",
+      "unit": "ms",
+      "source": "APPLICATION",
+      "count": 1,
+      "median": 26.406771,
+      "mean": 26.406771,
+      "min": 26.406771,
+      "max": 26.406771,
+      "stddev": 0.0
+    }
+  ]
+}

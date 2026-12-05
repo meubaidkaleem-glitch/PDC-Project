@@ -7,8 +7,8 @@ production code, and the production build does not include it.
 | File | Endpoint |
 | --- | --- |
 | `session.json` | `GET /api/v1/auth/session` (administrator) |
-| `categories.json` | `GET /api/v1/categories` |
-| `algorithms.json` | `GET /api/v1/algorithms` |
+| `categories.json` | `GET /api/v1/categories` (re-recorded on 2026-12-05 from the standalone mode, with the image algorithms) |
+| `algorithms.json` | `GET /api/v1/algorithms` (re-recorded on 2026-12-05, with Core's declared complexities) |
 | `advice.json` | `POST /api/v1/tasks/analyze` (matrix multiplication 64 × 64 × 64) |
 | `dashboard.json` | `GET /api/v1/dashboard` |
 | `experiments.json` | `GET /api/v1/experiments` |
@@ -19,5 +19,7 @@ production code, and the production build does not include it.
 | `comparison.json` | `POST /api/v1/analysis/compare` (four 768 × 768 matrix multiplications, default basis) |
 | `fault-lab.json` | `GET /api/v1/fault-lab` (lab enabled) |
 | `lab-run.json`, `lab-events.json` | A `CORRUPTED_RESULTS` lab run (seed 7) and its first 30 events |
+| `input-picture.json` | `POST /api/v1/inputs` of a 96 × 64 PNG picture for `image.filter` (2026-12-05, standalone mode) |
+| `experiment-image.json`, `live-image.json` | `GET /api/v1/experiments/{id}` and `/live`: edge detection of that picture on 2 threads |
 
 To refresh them, record the same endpoints again from a running stack; tests that depend on specific values say so.
