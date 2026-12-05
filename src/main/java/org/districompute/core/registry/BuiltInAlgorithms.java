@@ -13,6 +13,7 @@ import org.districompute.core.algorithm.numeric.NumericIntegrationAlgorithm;
 import org.districompute.core.algorithm.numeric.PolynomialEvaluationAlgorithm;
 import org.districompute.core.algorithm.numeric.RootFindingAlgorithm;
 import org.districompute.core.algorithm.primes.PrimeCountingAlgorithm;
+import org.districompute.core.algorithm.sort.InsertionSortAlgorithm;
 import org.districompute.core.algorithm.sort.MergeSortAlgorithm;
 
 /**
@@ -26,6 +27,7 @@ public final class BuiltInAlgorithms implements AlgorithmProvider {
         return List.of(new PrimeCountingAlgorithm(), new MergeSortAlgorithm(), new MatrixAddAlgorithm(),
                 new MatrixMultiplyAlgorithm(), new NumericIntegrationAlgorithm(), new PolynomialEvaluationAlgorithm(),
                 new RootFindingAlgorithm(), new MonteCarloPiAlgorithm(), new DescriptiveStatisticsAlgorithm(),
-                new FilterAlgorithm(), new MandelbrotAlgorithm(), new FilterImageAlgorithm());
+                new FilterAlgorithm(), new MandelbrotAlgorithm(), new FilterImageAlgorithm(),
+                new InsertionSortAlgorithm());
     }
 }

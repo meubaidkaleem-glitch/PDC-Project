@@ -8,6 +8,7 @@ generates inputs and verifies results, and its known limitations. The catalog is
 |---|---|---|---|---|
 | `primes.count` | 1.0.0 | Number theory | sequential, multithreaded, distributed-compatible (`RANGE`) | Independent algorithm (exact) |
 | `sort.merge` | 1.0.0 | Sorting | sequential, multithreaded, distributed-compatible (`CHUNK`) | Sortedness and multiset fingerprint |
+| `sort.insertion` | 1.0.0 | Sorting | sequential only | Sortedness and multiset fingerprint (shared with `sort.merge`) |
 | `matrix.add` | 1.0.0 | Linear algebra | sequential, multithreaded, distributed-compatible (`BLOCK_2D`) | Exact recomputation |
 | `matrix.multiply` | 1.0.0 | Linear algebra | sequential, multithreaded, distributed-compatible (`BLOCK_2D`) | Freivalds with a floating-point error bound |
 | `numeric.integrate` | 1.0.0 | Numerical | sequential, multithreaded, distributed-compatible (`RANGE`) | Closed-form antiderivative within error bounds |
@@ -48,6 +49,7 @@ computation starts and is not measured.
 |---|---|---|---|---|
 | `primes.count` | upper bound (`upperBound`) | O(n log log n) | O(√n) | 2M … 64M |
 | `sort.merge` | number of elements (`size`) | O(n log n) | O(n) | 125k … 4M |
+| `sort.insertion` | number of elements (`size`) | O(n²) | O(n) | 4k … 64k |
 | `matrix.add` | side of square matrices (`rows`, `cols`) | O(n²) | O(n²) | 256 … 2048 |
 | `matrix.multiply` | side of square matrices (`rowsA`, `colsA`, `rowsB`, `colsB`) | O(n³) | O(n²) | 64 … 512 |
 | `numeric.integrate` | panels (`panels`) | O(n) | O(1) | 1M … 32M |
@@ -199,6 +201,11 @@ rigorous tolerances.
 | `data.filter` | Count values in `[minValue, maxValue]` and return the first `limit` indices | Chunks; counts summed, indices concatenated in chunk order and truncated | **Bitwise** | Exact sequential rescan | 64-bit integers; inclusive range predicate; at most 10,000 indices returned |
 
 Sorting is `sort.merge` (above). Searching and filtering are both served by `data.filter`.
+
+**`sort.insertion`** is straight insertion sort, a quadratic baseline for comparing growth with `sort.merge` in a
+size study. It takes the same parameters (`size` up to 200,000, `values` up to 200,000 inline) and produces the
+same result and digest for the same input. It runs sequentially only: each insertion depends on the sorted prefix
+before it, so it offers no partitioning, and its profile reports `dataDependency = ITERATIVE`.
 
 **Iterative algorithms.** Operations whose steps depend on each other (bisection, Newton iteration, time-stepping
 simulations) cannot be freely partitioned. Core parallelizes only their independent parts (for example root

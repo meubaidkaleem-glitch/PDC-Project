@@ -23,7 +23,7 @@ All planned Core phases are implemented on `feature/core-engine` (see the
 | Area | Status |
 |---|---|
 | Task model, lifecycle, validation, registry, error model, JSON contracts | Done |
-| 12 verified algorithms: primes, merge sort, matrix add and multiply, integration, polynomial evaluation, root finding, Monte Carlo, statistics, filter, Mandelbrot set, image filters | Done |
+| 13 verified algorithms: primes, merge sort, insertion sort (sequential baseline), matrix add and multiply, integration, polynomial evaluation, root finding, Monte Carlo, statistics, filter, Mandelbrot set, image filters | Done |
 | `SEQUENTIAL_CPU` and `MULTITHREADED_CPU` (bounded worker pool, partitioning, aggregation) | Done |
 | `DISTRIBUTED_CPU` Core side: coordinator and worker facade, payload codecs | Done; tested with a simulated runtime |
 | Benchmark framework, methodology, measured results | Done |

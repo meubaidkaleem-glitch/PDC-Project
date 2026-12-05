@@ -15,6 +15,8 @@
   pixels). Results are `RgbImage`; partitions are row bands (`image-rows/1`), bitwise identical in every mode
   ([algorithms.md](docs/algorithms.md#image-processing)). `BinaryPayloadWriter.putInts`,
   `BinaryPayloadReader.getInts` and `DigestBuilder.putInts` support them.
+* **`sort.insertion`.** Straight insertion sort, sequential only, as a quadratic baseline for comparing growth with
+  `sort.merge`; same parameters, result and digest.
 
 ## 0.1.0 (unreleased, on `feature/core-engine`)
 

@@ -25,7 +25,7 @@ class BuiltInCatalogTest {
                 .map(info -> info.descriptor().id().value()).toList();
         assertEquals(List.of("data.filter", "data.statistics", "image.filter", "image.mandelbrot", "matrix.add",
                 "matrix.multiply", "numeric.integrate", "numeric.monte-carlo", "numeric.polynomial-eval",
-                "numeric.root-find", "primes.count", "sort.merge"), ids);
+                "numeric.root-find", "primes.count", "sort.insertion", "sort.merge"), ids);
     }
 
     @Test

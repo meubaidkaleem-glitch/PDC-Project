@@ -154,7 +154,7 @@ ignore unknown fields are unaffected.
 
 ---
 
-## 5. Resource requirement model — `WorkloadProfile`  *(Core: implemented for all 12 algorithms)*
+## 5. Resource requirement model — `WorkloadProfile`  *(Core: implemented for all 13 algorithms)*
 
 Produced from parameters alone, without allocating the input.
 

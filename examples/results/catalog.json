@@ -849,6 +849,72 @@
   }
 }, {
   "descriptor" : {
+    "id" : "sort.insertion",
+    "version" : "1.0.0",
+    "displayName" : "Insertion sort",
+    "description" : "Sorts 64-bit signed integers in ascending order by straight insertion (quadratic baseline).",
+    "category" : "SORTING",
+    "parameters" : [ {
+      "name" : "input",
+      "type" : "ENUM",
+      "description" : "Where the values come from",
+      "required" : false,
+      "defaultValue" : "GENERATED",
+      "allowedValues" : [ "GENERATED", "INLINE" ]
+    }, {
+      "name" : "size",
+      "type" : "INTEGER",
+      "description" : "Number of generated values (input = GENERATED)",
+      "required" : false,
+      "defaultValue" : 20000,
+      "minimum" : 0,
+      "maximum" : 200000,
+      "allowedValues" : [ ],
+      "unit" : "elements"
+    }, {
+      "name" : "distribution",
+      "type" : "ENUM",
+      "description" : "Distribution of generated values (input = GENERATED)",
+      "required" : false,
+      "defaultValue" : "UNIFORM",
+      "allowedValues" : [ "UNIFORM", "SORTED", "REVERSED", "NEARLY_SORTED", "FEW_UNIQUE" ]
+    }, {
+      "name" : "seed",
+      "type" : "INTEGER",
+      "description" : "Generator seed (input = GENERATED)",
+      "required" : false,
+      "defaultValue" : 42,
+      "minimum" : 0,
+      "maximum" : 9223372036854775807,
+      "allowedValues" : [ ]
+    }, {
+      "name" : "values",
+      "type" : "INTEGER_ARRAY",
+      "description" : "Values to sort (input = INLINE)",
+      "required" : false,
+      "allowedValues" : [ ],
+      "minLength" : 0,
+      "maxLength" : 200000
+    } ],
+    "resultType" : "long-array",
+    "verificationMethod" : "As for sort.merge: output is checked to be non-decreasing and to be a permutation of the input",
+    "limitations" : [ "Sequential only: each insertion depends on the sorted prefix", "Quadratic: generated inputs are limited to 200,000 elements", "Elements are 64-bit signed integers only" ],
+    "complexity" : {
+      "sizeDescription" : "number of elements",
+      "sizeParameters" : [ "size" ],
+      "time" : "QUADRATIC",
+      "space" : "LINEAR",
+      "note" : "Average case of uniform data (about n²/4 comparisons and moves); sorted input is linear. Space: the sorted copy of n elements",
+      "suggestedSizes" : [ 4000, 8000, 16000, 32000, 64000 ]
+    }
+  },
+  "capabilities" : {
+    "supportedModes" : [ "SEQUENTIAL_CPU" ],
+    "distributable" : false,
+    "gpu" : false
+  }
+}, {
+  "descriptor" : {
     "id" : "sort.merge",
     "version" : "1.0.0",
     "displayName" : "Merge sort",
