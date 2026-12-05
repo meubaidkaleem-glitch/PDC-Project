@@ -1,6 +1,7 @@
 package org.districompute.app.study;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -129,12 +130,24 @@ class StudyMathTest {
     }
 
     @Test
-    void superlinearSpeedupIsFlaggedAndTheSerialFractionIsClamped() {
+    void superlinearSpeedupIsFlaggedAndAmdahlIsNotEstimated() {
         ScalingFit.Result result = ScalingFit.fit(1000, List.of(new Level(1, 1000), new Level(2, 400),
                 new Level(4, 200)));
         assertTrue(result.superlinear());
-        assertEquals(0, result.serialFraction());
+        assertNull(result.serialFraction());
         assertNull(result.maxSpeedup());
+        assertNull(result.fitError());
+        assertTrue(result.points().stream().allMatch(p -> p.amdahlSpeedup() == null));
+    }
+
+    @Test
+    void efficiencyWithinTheNoiseAboveOneIsNotSuperlinearAndTheSerialFractionIsClamped() {
+        // Measured: one thread 1.4% faster than the sequential run, two threads 4% above linear.
+        ScalingFit.Result result = ScalingFit.fit(1000, List.of(new Level(1, 986), new Level(2, 480)));
+        assertFalse(result.superlinear());
+        assertEquals(0, result.serialFraction());
+        assertNull(result.maxSpeedup(), "f = 0 puts no bound on the speedup");
+        assertEquals(2.0, result.points().get(1).amdahlSpeedup(), 1e-9);
     }
 
     @Test

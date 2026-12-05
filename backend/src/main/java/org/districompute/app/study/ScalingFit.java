@@ -23,6 +23,13 @@ public final class ScalingFit {
     /** Efficiency below which a level is not worth its resources. */
     static final double EFFICIENT = 0.5;
 
+    /**
+     * How far above 100% an efficiency must be to count as superlinear: a level that is only a few percent faster
+     * than the baseline divided by {@code p} (for example one thread against the sequential run) is within the noise
+     * of repeated runs.
+     */
+    static final double SUPERLINEAR_MARGIN = 0.1;
+
     private ScalingFit() {
     }
 
@@ -53,7 +60,8 @@ public final class ScalingFit {
      * @param speedup baseline time divided by this time
      * @param efficiency speedup divided by {@code p}
      * @param karpFlatt experimentally determined serial fraction, or {@code null} for {@code p = 1}
-     * @param amdahlSpeedup the speedup the fitted Amdahl model predicts, or {@code null} without a fit
+     * @param amdahlSpeedup the speedup the fitted Amdahl model predicts, or {@code null} without a fit (no level
+     *        above 1, or a superlinear speedup)
      */
     public record Point(int p, double timeMs, double speedup, double efficiency, Double karpFlatt,
             Double amdahlSpeedup) {
@@ -64,14 +72,15 @@ public final class ScalingFit {
      *
      * @param baselineMs the baseline time
      * @param points levels by {@code p}
-     * @param serialFraction Amdahl serial fraction {@code f} in [0, 1], or {@code null} without a level above 1
+     * @param serialFraction Amdahl serial fraction {@code f} in [0, 1], or {@code null} without a level above 1 or
+     *        when the speedup is superlinear, which Amdahl's law cannot describe
      * @param maxSpeedup {@code 1/f}, the bound on speedup, or {@code null} if {@code f} is 0 or unknown
      * @param fitError root mean square relative error of the Amdahl model's speedups, or {@code null}
      * @param bestP the level with the highest speedup
      * @param bestSpeedup that speedup
      * @param efficientUpTo the largest {@code p} whose efficiency is at least 50%, or {@code null} if none
      * @param trend how the Karp–Flatt metric changes, or {@code null} with fewer than two levels above 1
-     * @param superlinear whether some level's efficiency exceeds 1
+     * @param superlinear whether some level's efficiency exceeds 1 by more than {@link #SUPERLINEAR_MARGIN}
      */
     public record Result(double baselineMs, List<Point> points, Double serialFraction, Double maxSpeedup,
             Double fitError, int bestP, double bestSpeedup, Integer efficientUpTo, Trend trend, boolean superlinear) {
@@ -89,6 +98,8 @@ public final class ScalingFit {
             throw new IllegalArgumentException("A positive baseline and at least one level are required");
         }
         List<Level> sorted = levels.stream().sorted(Comparator.comparingInt(Level::p)).toList();
+        boolean superlinear = sorted.stream()
+                .anyMatch(l -> baselineMs / l.timeMs() / l.p() > 1 + SUPERLINEAR_MARGIN);
         double numerator = 0;
         double denominator = 0;
         for (Level l : sorted) {
@@ -97,7 +108,7 @@ public final class ScalingFit {
             numerator += (1 - x) * (y - x);
             denominator += (1 - x) * (1 - x);
         }
-        Double f = denominator == 0 ? null : Math.max(0, Math.min(1, numerator / denominator));
+        Double f = denominator == 0 || superlinear ? null : Math.max(0, Math.min(1, numerator / denominator));
 
         List<Point> points = new ArrayList<>();
         double squared = 0;
@@ -124,6 +135,6 @@ public final class ScalingFit {
         }
         return new Result(baselineMs, points, f, f == null || f == 0 ? null : 1 / f,
                 f == null ? null : Math.sqrt(squared / points.size()), best.p(), best.speedup(), efficientUpTo, trend,
-                points.stream().anyMatch(p -> p.efficiency() > 1.0));
+                superlinear);
     }
 }

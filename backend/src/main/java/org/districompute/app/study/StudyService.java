@@ -538,8 +538,8 @@ public class StudyService {
             }
         }
         if (fit.superlinear()) {
-            findings.add(new Finding("NOTE", "Superlinear speedup", "Some level's efficiency exceeds 100%. This "
-                    + "usually means each " + unit.replaceAll("s$", "") + "'s share of the data fits in cache, "
+            findings.add(new Finding("NOTE", "Superlinear speedup", "Some level's efficiency exceeds 100% by more "
+                    + "than the noise of repeated runs allows (110%). This usually means each " + unit.replaceAll("s$", "") + "'s share of the data fits in cache, "
                     + "or that the parallel code path does less work than the sequential one."));
         }
         if (threads && d.levels().stream().anyMatch(p -> p > d.localCores())) {

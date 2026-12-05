@@ -718,7 +718,14 @@ abstract class ApplicationIntegrationTest {
         JsonNode points = scaling.path("fit").path("points");
         assertEquals(2, points.size(), scaling.toString());
         assertTrue(points.get(1).path("speedup").asDouble() > 0 && points.get(1).path("karpFlatt").isNumber());
-        assertTrue(scaling.path("fit").path("serialFraction").isNumber(), scaling.toString());
+        // Measured, so either outcome is possible for a problem this small; the analysis must be consistent.
+        if (scaling.path("fit").path("superlinear").asBoolean()) {
+            assertTrue(scaling.path("fit").path("serialFraction").isNull()
+                    && study.toString().contains("Amdahl's law does not apply"), study.toString());
+        } else {
+            assertTrue(scaling.path("fit").path("serialFraction").isNumber()
+                    && study.toString().contains("Fitting Amdahl's law"), study.toString());
+        }
         assertTrue(study.toString().contains("Best speedup"), study.toString());
         try (PDDocument document = Loader.loadPDF(alice.bytes("/api/v1/studies/" + study.path("id").stringValue()
                 + "/report?format=pdf"))) {
