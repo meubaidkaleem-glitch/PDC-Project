@@ -52,7 +52,8 @@ class DigestBuilderTest {
             one.putDouble(v);
         }
         assertEquals(one.finish(), new DigestBuilder("t").putDoubles(values, 0, values.length).finish());
-        assertNotEquals(new DigestBuilder("t").putDouble(0.0).finish(), new DigestBuilder("t").putDouble(-0.0).finish());
+        assertNotEquals(new DigestBuilder("t").putDouble(0.0).finish(),
+                new DigestBuilder("t").putDouble(-0.0).finish());
     }
 
     @Test
