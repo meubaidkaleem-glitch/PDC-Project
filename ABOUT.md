@@ -69,3 +69,10 @@ are built from the `feature/application-gui` branch.
 - Warnings appear when experiments are not comparable: different sizes, single runs, high variation, or runs that
   competed with each other.
 - Every number in a finding comes from a run that actually happened.
+
+## Fault tolerance
+
+Workers send heartbeats to the coordinator. When a worker disconnects, misses heartbeats, fails, hangs or returns a
+corrupted or duplicate result, its work is detected and retried elsewhere. Administrators can rehearse these
+situations in the **fault lab**, which injects faults into simulated workers on an isolated test cluster and never
+touches real experiments.
