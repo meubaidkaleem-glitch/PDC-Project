@@ -59,3 +59,13 @@ are built from the `feature/application-gui` branch.
 | Workers | Java 21 processes connecting to the coordinator on port 7650 |
 | Packaging | Docker Compose, plus self-contained Windows and Linux downloads |
 | Testing | Unit and integration tests, Docker-based smoke tests, Playwright end-to-end tests |
+
+## Measuring performance honestly
+
+- Experiments can repeat a run several times, and medians, ranges and standard deviations are reported.
+- Studies leave out one warm-up run per experiment.
+- Speedup and efficiency are computed against a baseline, sequential by default.
+- Scaling studies report the Karp–Flatt metric and Amdahl's serial fraction.
+- Warnings appear when experiments are not comparable: different sizes, single runs, high variation, or runs that
+  competed with each other.
+- Every number in a finding comes from a run that actually happened.
