@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useApi, useEventStream, useThrottled } from '../api/hooks';
-import type { Worker } from '../api/types';
+import type { EventView, Worker } from '../api/types';
 import { Badge, Card, EmptyState, ErrorState, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { shortenIds } from '../lib/activity';
 import { formatAge, formatBytes } from '../lib/format';
 
 const EVENTS = ['WORKER_REGISTERED', 'WORKER_STATUS_CHANGED', 'WORKER_DISCONNECTED', 'WORKER_REMOVED', 'ATTEMPT_ASSIGNED',
@@ -22,7 +24,8 @@ export function TopologyPage() {
   const navigate = useNavigate();
   const workers = useApi<Worker[]>('/api/v1/workers');
   const status = useApi<Status>('/api/v1/system/status');
-  const refresh = useThrottled(() => { workers.reload(); status.reload(); }, 800);
+  const [tick, setTick] = useState(0);
+  const refresh = useThrottled(() => { workers.reload(); status.reload(); setTick((t) => t + 1); }, 800);
   const stream = useEventStream('/api/v1/events/stream', EVENTS, refresh);
 
   if (workers.loading && !workers.data) return <Spinner label="Loading the topology" />;
@@ -73,7 +76,7 @@ export function TopologyPage() {
         )}
       </Card>
       <div className="space-y-3 lg:col-span-2" aria-label="Workers">
-        {list.map((w) => <WorkerLoad key={w.workerId} worker={w} />)}
+        {list.map((w) => <WorkerLoad key={w.workerId} worker={w} tick={tick} />)}
       </div>
       </div>
     </>
@@ -81,7 +84,11 @@ export function TopologyPage() {
 }
 
 /** One worker beside the diagram: how busy it is now, what it has, and what it has done. */
-function WorkerLoad({ worker: w }: { worker: Worker }) {
+function WorkerLoad({ worker: w, tick }: { worker: Worker; tick: number }) {
+  const events = useApi<EventView[]>(`/api/v1/workers/${encodeURIComponent(w.workerId)}/events?limit=50`);
+  const reloadEvents = events.reload;
+  useEffect(() => { if (tick > 0) reloadEvents(); }, [tick, reloadEvents]);
+  const attempts = (events.data ?? []).filter((e) => OUTCOMES.has(e.type)).slice(0, RECENT_ATTEMPTS);
   const busy = w.connected ? (w.assignedTasks ?? 0) : 0;
   const slots = w.slots ?? 0;
   const share = slots > 0 ? Math.min(1, busy / slots) : 0;
@@ -102,9 +109,27 @@ function WorkerLoad({ worker: w }: { worker: Worker }) {
         <dt className="text-slate-500">Cores</dt><dd className="tabular-nums">{w.cpuCores ?? '—'}</dd>
         <dt className="text-slate-500">Memory (heap)</dt><dd className="tabular-nums">{formatBytes(w.maxHeapBytes)}</dd>
         <dt className="text-slate-500">CPU load</dt><dd className="tabular-nums">{w.processCpuLoad == null || w.processCpuLoad < 0 ? '—' : `${(w.processCpuLoad * 100).toFixed(0)} %`}</dd>
-        <dt className="text-slate-500">Attempts done</dt><dd className="tabular-nums">{w.completedTasks} completed, {w.failedTasks} failed</dd>
+        <dt className="text-slate-500">Done since connecting</dt><dd className="tabular-nums">{w.completedTasks} completed, {w.failedTasks} failed</dd>
         <dt className="text-slate-500">Last heartbeat</dt><dd>{formatAge(w.lastHeartbeatAt)}</dd>
       </dl>
+      <h3 className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Recent attempts</h3>
+      {attempts.length === 0 ? <p className="mt-1 text-xs text-slate-500">{events.loading && !events.data ? 'Loading…' : 'None yet.'}</p> : (
+        <ul className="mt-1 space-y-1 text-xs" aria-label={`Recent attempts of ${w.workerId}`}>
+          {attempts.map((e) => (
+            <li key={e.id ?? e.occurredAt + e.message} className="flex items-center gap-2">
+              <Badge tone={e.type === 'ATTEMPT_SUCCEEDED' ? 'green' : 'red'}>{e.type.replace('ATTEMPT_', '').toLowerCase().replace(/_/g, ' ')}</Badge>
+              {e.experimentId ? <Link className="min-w-0 flex-1 truncate font-mono text-blue-700 hover:underline dark:text-blue-400"
+                to={`/experiments/${e.experimentId}`} title={e.message}>{shortenIds(e.message)}</Link>
+                : <span className="min-w-0 flex-1 truncate font-mono" title={e.message}>{shortenIds(e.message)}</span>}
+              <span className="shrink-0 text-slate-500">{formatAge(e.occurredAt)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }
+
+/** The events DistriCompute-Distributed publishes when an attempt ends (a failure's message gives the reason). */
+const OUTCOMES = new Set(['ATTEMPT_SUCCEEDED', 'ATTEMPT_FAILED']);
+const RECENT_ATTEMPTS = 5;

@@ -9,6 +9,13 @@ const status = {
   workers: { totalSlots: 4, busySlots: 1 },
 };
 
+const attempt = {
+  id: 1, experimentId: 'd847ce57-7499-4b08-b357-49496ebb478c', runId: 1, taskRef: null, workerId: 'lab-a',
+  source: 'RUNTIME', type: 'ATTEMPT_SUCCEEDED', severity: 'INFO',
+  message: 'd847ce57-7499-4b08-b357-49496ebb478c-r1/p0/a1 SUCCEEDED', details: {}, simulated: false,
+  occurredAt: new Date().toISOString(),
+};
+
 beforeEach(() => {
   vi.stubGlobal('EventSource', FakeEventSource);
 });
@@ -21,9 +28,22 @@ describe('TopologyPage', () => {
       'GET /api/v1/auth/session': { authenticated: true, id: 1, username: 'admin', role: 'ADMIN' },
       'GET /api/v1/workers': busy,
       'GET /api/v1/system/status': status,
+      'GET /api/v1/workers/lab-a/events?limit=50': [
+        { ...attempt, id: 3, type: 'ATTEMPT_FAILED', message: 'd847ce57-7499-4b08-b357-49496ebb478c-r1/p2/a1 FAILED: connection lost' },
+        { ...attempt, id: 2, type: 'ATTEMPT_ACCEPTED', message: 'accepted' },
+        { ...attempt, id: 1 },
+      ],
+      'GET /api/v1/workers/lab-b/events?limit=50': [],
     });
     renderApp('/topology');
     await screen.findByRole('img', { name: 'Coordinator with 2 workers' });
+    // Only the attempts' outcomes are listed, newest first, linked to their experiment, with short ids.
+    const recent = await screen.findByRole('list', { name: 'Recent attempts of lab-a' });
+    const items = within(recent).getAllByRole('listitem');
+    expect(items.map((i) => i.textContent)).toEqual([expect.stringMatching(/^failed.*d847ce57…-r1\/p2\/a1 FAILED: connection lost/),
+      expect.stringMatching(/^succeeded.*d847ce57…-r1\/p0\/a1 SUCCEEDED/)]);
+    expect(within(items[0]).getByRole('link')).toHaveAttribute('href', '/experiments/d847ce57-7499-4b08-b357-49496ebb478c');
+    expect(within(screen.getByLabelText('Workers')).getByText('None yet.')).toBeInTheDocument();
     const panel = within(screen.getByLabelText('Workers'));
     expect(panel.getByRole('link', { name: 'lab-a' })).toHaveAttribute('href', '/workers?selected=lab-a');
     const meter = panel.getByRole('meter', { name: 'lab-a slots in use' });
