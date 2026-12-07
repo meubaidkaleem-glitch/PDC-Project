@@ -96,4 +96,5 @@ embeds the coordinator through its Java API, or uses the same HTTP API; see
 | [docs/deployment.md](docs/deployment.md) | LAN deployment: secrets, configuration, start scripts, firewall, TLS, HTTP API, troubleshooting |
 | [docs/benchmarks.md](docs/benchmarks.md) | Measured scaling, granularity, problem size, communication cost and load imbalance, with caveats |
 | [docs/implementation-report.md](docs/implementation-report.md) | Completed, partial and missing features, test results, CI history, known bugs, integration commit |
+| [docs/presentations/DistriCompute-Distributed.pptx](docs/presentations/DistriCompute-Distributed.pptx) | Presentation of the runtime in plain English (PowerPoint, 14 slides with speaker notes) |
 | [CHANGELOG.md](CHANGELOG.md) | Changes per commit |
