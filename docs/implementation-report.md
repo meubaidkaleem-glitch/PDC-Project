@@ -224,6 +224,16 @@ distributed experiment; data kept across a forced restart) and published
 on `main`, both checksums matched, and the downloaded Linux package passed `scripts/standalone-smoke.sh` again in an
 `ubuntu:24.04` container without Java.
 
+**Release v0.2.0** (2026-12-07): image processing, studies and findings reports. Application CI
+([47758836150](https://github.com/meubaidkaleem-glitch/PDC-Project/actions/runs/47758836150)) and the package workflow
+([47758836130](https://github.com/meubaidkaleem-glitch/PDC-Project/actions/runs/47758836130)) passed on `f111be4`; then the standalone workflow, run by hand with
+version `0.2.0` on that commit (run [47759344463](https://github.com/meubaidkaleem-glitch/PDC-Project/actions/runs/47759344463)), built both packages, passed the
+Linux and Windows tests (which now also check that the application reports the package's version) and published
+[v0.2.0](https://github.com/meubaidkaleem-glitch/PDC-Project/releases/tag/v0.2.0) with `DistriCompute-windows-x64.zip` (116,834,933 bytes),
+`DistriCompute-linux-x64.tar.gz` (120,403,617 bytes) and `SHA256SUMS`. The published Linux package was downloaded,
+matched its checksum, and passed `scripts/standalone-smoke.sh` in an `ubuntu:24.04` container without Java,
+reporting version 0.2.0.
+
 CI for commit `2c5ae67` (the last change to code, configuration and tests): run
 [45407664972](https://github.com/meubaidkaleem-glitch/PDC-Project/actions/runs/45407664972) passed all five jobs:
 frontend; backend with the interface in the jar; end-to-end tests with MySQL and worker processes; Docker images and

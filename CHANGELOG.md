@@ -4,7 +4,10 @@
 > rewritten to add co-author lines, which changed every hash but no file; [commit-map.md](docs/commit-map.md) gives
 > the current hash of each.
 
-## 0.2.0 — image processing and studies (2026-12-07)
+## 0.2.0 — image processing and studies (released 2026-12-07)
+
+Release [v0.2.0](https://github.com/meubaidkaleem-glitch/PDC-Project/releases/tag/v0.2.0), built from `f111be4` and published by workflow run
+[47759344463](https://github.com/meubaidkaleem-glitch/PDC-Project/actions/runs/47759344463) after its Linux and Windows package tests passed.
 
 ### Added
 
