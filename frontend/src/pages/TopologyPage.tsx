@@ -1,8 +1,8 @@
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useApi, useEventStream, useThrottled } from '../api/hooks';
 import type { Worker } from '../api/types';
-import { Badge, Card, EmptyState, ErrorState, PageHeader, Spinner } from '../components/ui';
-import { formatBytes } from '../lib/format';
+import { Badge, Card, EmptyState, ErrorState, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { formatAge, formatBytes } from '../lib/format';
 
 const EVENTS = ['WORKER_REGISTERED', 'WORKER_STATUS_CHANGED', 'WORKER_DISCONNECTED', 'WORKER_REMOVED', 'ATTEMPT_ASSIGNED',
   'ATTEMPT_SUCCEEDED', 'ATTEMPT_FAILED', 'TASK_FINISHED'];
@@ -36,7 +36,8 @@ export function TopologyPage() {
     <>
       <PageHeader title="Cluster topology" description="The application's coordinator and every worker it knows. Line width shows attempts running on a worker now; grey workers are disconnected."
         actions={<Badge tone={stream === 'open' ? 'green' : 'amber'}>{stream === 'open' ? 'live' : stream}</Badge>} />
-      <Card>
+      <div className="grid gap-4 lg:grid-cols-5">
+      <Card className="lg:col-span-3">
         {list.length === 0 ? (
           <EmptyState title="Only the coordinator is running">No worker has connected. Sequential and parallel runs still work on the application server.</EmptyState>
         ) : (
@@ -71,6 +72,39 @@ export function TopologyPage() {
           </p>
         )}
       </Card>
+      <div className="space-y-3 lg:col-span-2" aria-label="Workers">
+        {list.map((w) => <WorkerLoad key={w.workerId} worker={w} />)}
+      </div>
+      </div>
     </>
+  );
+}
+
+/** One worker beside the diagram: how busy it is now, what it has, and what it has done. */
+function WorkerLoad({ worker: w }: { worker: Worker }) {
+  const busy = w.connected ? (w.assignedTasks ?? 0) : 0;
+  const slots = w.slots ?? 0;
+  const share = slots > 0 ? Math.min(1, busy / slots) : 0;
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-2">
+        <Link className="font-medium text-blue-700 hover:underline dark:text-blue-400" to={`/workers?selected=${w.workerId}`}>{w.workerId}</Link>
+        <StatusBadge status={w.status} />
+      </div>
+      <div className="mt-3">
+        <div className="flex justify-between text-xs text-slate-500"><span>Slots in use</span><span className="tabular-nums">{busy} of {w.slots ?? '?'}</span></div>
+        <div className="mt-1 h-2 rounded bg-slate-100 dark:bg-slate-800" role="meter" aria-label={`${w.workerId} slots in use`}
+          aria-valuemin={0} aria-valuemax={slots} aria-valuenow={busy}>
+          <div className="h-2 rounded bg-blue-600" style={{ width: `${share * 100}%` }} />
+        </div>
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+        <dt className="text-slate-500">Cores</dt><dd className="tabular-nums">{w.cpuCores ?? '—'}</dd>
+        <dt className="text-slate-500">Memory (heap)</dt><dd className="tabular-nums">{formatBytes(w.maxHeapBytes)}</dd>
+        <dt className="text-slate-500">CPU load</dt><dd className="tabular-nums">{w.processCpuLoad == null || w.processCpuLoad < 0 ? '—' : `${(w.processCpuLoad * 100).toFixed(0)} %`}</dd>
+        <dt className="text-slate-500">Attempts done</dt><dd className="tabular-nums">{w.completedTasks} completed, {w.failedTasks} failed</dd>
+        <dt className="text-slate-500">Last heartbeat</dt><dd>{formatAge(w.lastHeartbeatAt)}</dd>
+      </dl>
+    </Card>
   );
 }
