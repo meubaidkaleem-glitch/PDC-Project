@@ -83,3 +83,9 @@ touches real experiments.
 - Repeated failed sign-ins are blocked for a while.
 - Requests that change data must carry a CSRF token.
 - Workers join the cluster only with the shared cluster secret; use TLS or a private network between machines.
+
+## Status
+
+The newest release is **v0.2.0** (7 December 2026), which added image processing, scaling and complexity studies,
+and findings reports. Downloads and release notes are on the
+[Releases](https://github.com/meubaidkaleem-glitch/PDC-Project/releases) page.
