@@ -46,14 +46,15 @@ export function DashboardPage() {
             </EmptyState>
           ) : (
             <Table>
-              <thead><tr><th>Name</th><th className="hidden sm:table-cell">Algorithm</th><th>Mode</th><th>Status</th><th>Duration</th></tr></thead>
+              <thead><tr><th>Name</th><th className="hidden sm:table-cell">Algorithm</th><th>Mode</th><th className="hidden sm:table-cell">Status</th><th>Duration</th></tr></thead>
               <tbody>
                 {data.recentExperiments.map((e) => (
                   <tr key={e.id}>
-                    <td><Link className="font-medium text-blue-700 hover:underline dark:text-blue-400" to={`/experiments/${e.id}`}>{e.name}</Link></td>
+                    <td><Link className="font-medium text-blue-700 hover:underline dark:text-blue-400" to={`/experiments/${e.id}`}>{e.name}</Link>
+                      <div className="mt-1 sm:hidden"><StatusBadge status={e.status} /></div></td>
                     <td className="hidden font-mono text-xs sm:table-cell">{e.algorithm}</td>
-                    <td>{modeLabel(e.executionMode)}</td>
-                    <td><StatusBadge status={e.status} /></td>
+                    <td><span className="hidden sm:inline">{modeLabel(e.executionMode)}</span><span className="sm:hidden">{MODE_SHORT[e.executionMode] ?? modeLabel(e.executionMode)}</span></td>
+                    <td className="hidden sm:table-cell"><StatusBadge status={e.status} /></td>
                     <td className="tabular-nums">{formatDuration(e.durationMs)}</td>
                   </tr>
                 ))}
