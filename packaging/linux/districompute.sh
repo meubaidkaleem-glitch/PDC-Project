@@ -19,4 +19,4 @@ export DISTRICOMPUTE_HTTP_PORT="$PORT"
 echo "Starting DistriCompute. Your browser opens when it is ready; this takes a few seconds."
 if [ -n "${DISTRICOMPUTE_NO_BROWSER:-}" ]; then set -- --districompute.standalone.open-browser=false "$@"; fi
 exec "$HERE/runtime/bin/java" -jar "$HERE/app/districompute.jar" --spring.profiles.active=standalone \
-  "--districompute.data-dir=$DATA" "$@"
+  "--districompute.data-dir=$DATA" "--districompute.version=@VERSION@" "$@"

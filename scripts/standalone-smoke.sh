@@ -80,6 +80,12 @@ done
 [ "$ACTIVE" = 2 ] || { echo "FAIL: $ACTIVE active local workers" >&2; exit 1; }
 echo "2 local workers active"
 
+# The application reports the version in the package's name (the launcher passes it on).
+EXPECTED="$(basename "$ARCHIVE" | sed -n 's/^DistriCompute-\(.*\)-linux-x64\.tar\.gz$/\1/p')"
+REPORTED="$(api GET /api/v1/system/info | json "d['application']")"
+[ "$REPORTED" = "$EXPECTED" ] || { echo "FAIL: reports version $REPORTED, expected $EXPECTED" >&2; exit 1; }
+echo "reports version $REPORTED"
+
 ID="$(api POST /api/v1/experiments '{"name":"smoke","task":{"algorithm":"matrix.multiply","parameters":{"rowsA":128,"colsA":96,"colsB":64,"seed":3},"execution":{"mode":"DISTRIBUTED_CPU"}}}' | json "d['summary']['id']")"
 for _ in $(seq 1 120); do
   STATUS="$(api GET "/api/v1/experiments/$ID" | json "d['summary']['status']")"

@@ -101,6 +101,12 @@ try {
     if ($active.Count -ne 2) { throw "$($active.Count) active local workers" }
     Write-Host '2 local workers active'
 
+    # The application reports the version in the package's name (the launcher passes it on).
+    $expected = [IO.Path]::GetFileName($Archive) -replace '^DistriCompute-(.+)-windows-x64\.zip$', '$1'
+    $reported = (Invoke-Api GET '/api/v1/system/info').application
+    if ($reported -ne $expected) { throw "Reports version $reported, expected $expected" }
+    Write-Host "Reports version $reported"
+
     $task = @{ algorithm = 'matrix.multiply'; parameters = @{ rowsA = 128; colsA = 96; colsB = 64; seed = 3 }
         execution = @{ mode = 'DISTRIBUTED_CPU' } }
     $id = (Invoke-Api POST '/api/v1/experiments' @{ name = 'smoke'; task = $task }).summary.id

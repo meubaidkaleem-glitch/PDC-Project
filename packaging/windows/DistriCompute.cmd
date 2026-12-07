@@ -19,7 +19,7 @@ if not errorlevel 1 (
 if not exist "%DISTRICOMPUTE_DATA_DIR%" mkdir "%DISTRICOMPUTE_DATA_DIR%"
 echo Starting DistriCompute. Your browser opens when it is ready; this takes a few seconds.
 echo.
-"%~dp0runtime\bin\java.exe" -jar "%~dp0app\districompute.jar" --spring.profiles.active=standalone "--districompute.data-dir=%DISTRICOMPUTE_DATA_DIR%" %BROWSER_OPTION% %*
+"%~dp0runtime\bin\java.exe" -jar "%~dp0app\districompute.jar" --spring.profiles.active=standalone "--districompute.data-dir=%DISTRICOMPUTE_DATA_DIR%" "--districompute.version=@VERSION@" %BROWSER_OPTION% %*
 set "CODE=%ERRORLEVEL%"
 if "%CODE%"=="0" exit /b 0
 if "%CODE%"=="130" exit /b 0

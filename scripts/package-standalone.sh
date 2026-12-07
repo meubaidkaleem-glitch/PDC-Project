@@ -75,8 +75,8 @@ mkdir -p "$WORK/win/$NAME/app"
 unzip -q "$CACHE/$WINDOWS_JRE" -d "$WORK/win/jre"
 mv "$WORK/win/jre/"*/ "$WORK/win/$NAME/runtime"
 cp "$JAR" "$WORK/win/$NAME/app/districompute.jar"
-# Windows files with Windows line endings.
-sed 's/\r*$/\r/' packaging/windows/DistriCompute.cmd > "$WORK/win/$NAME/DistriCompute.cmd"
+# Windows files with Windows line endings. The launchers pass the version on to the application.
+sed -e "s/@VERSION@/$VERSION/g" -e 's/\r*$/\r/' packaging/windows/DistriCompute.cmd > "$WORK/win/$NAME/DistriCompute.cmd"
 readme packaging/windows/README.txt "$WORK/win/README.lf"
 sed 's/\r*$/\r/' "$WORK/win/README.lf" > "$WORK/win/$NAME/README.txt"
 (cd "$WORK/win" && zip -q -r -X "$DIST/$NAME.zip" "$NAME")
@@ -88,7 +88,8 @@ mkdir -p "$WORK/linux/$NAME/app" "$WORK/linux/jre"
 tar -xzf "$CACHE/$LINUX_JRE" -C "$WORK/linux/jre"
 mv "$WORK/linux/jre/"*/ "$WORK/linux/$NAME/runtime"
 cp "$JAR" "$WORK/linux/$NAME/app/districompute.jar"
-install -m 0755 packaging/linux/districompute.sh "$WORK/linux/$NAME/districompute.sh"
+sed "s/@VERSION@/$VERSION/g" packaging/linux/districompute.sh > "$WORK/linux/$NAME/districompute.sh"
+chmod 0755 "$WORK/linux/$NAME/districompute.sh"
 readme packaging/linux/README.txt "$WORK/linux/$NAME/README.txt"
 tar --owner=0 --group=0 --numeric-owner -czf "$DIST/$NAME.tar.gz" -C "$WORK/linux" "$NAME"
 
