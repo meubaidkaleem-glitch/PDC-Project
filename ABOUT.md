@@ -25,3 +25,16 @@ verifies that every result is correct, and explains the differences in plain lan
 - **Compares strategies**: speedup, efficiency, variation and findings in plain words.
 - **Runs studies** that check how algorithms scale and whether their measured growth matches their stated complexity.
 - **Produces reports** as PDF, CSV or JSON.
+
+## Components
+
+The project has three components. Each is developed on its own branch and kept separate.
+
+| Component | Branch | Responsibility |
+|---|---|---|
+| DistriCompute-Core | [`feature/core-engine`](https://github.com/meubaidkaleem-glitch/PDC-Project/tree/feature/core-engine) | Algorithms, validation, workload analysis, local parallel execution, result verification |
+| DistriCompute-Distributed | [`feature/distributed-engine`](https://github.com/meubaidkaleem-glitch/PDC-Project/tree/feature/distributed-engine) | Coordinator, worker processes, scheduling, fault tolerance |
+| DistriCompute-Application | [`feature/application-gui`](https://github.com/meubaidkaleem-glitch/PDC-Project/tree/feature/application-gui) | Web interface, backend and database; integrates Core and Distributed |
+
+The application includes Core and Distributed as pinned Git submodules, so the downloads and the server installation
+are built from the `feature/application-gui` branch.
