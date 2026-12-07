@@ -1,9 +1,11 @@
 # PDC-Project: DistriCompute
 
 DistriCompute is a platform for running computational workloads (matrix operations, numerical methods, data
-processing) **sequentially, on several threads, or across worker machines**, watching them live, and comparing the
-measured performance of each strategy. It recommends an execution strategy for each task, verifies every result, and
-produces reports.
+processing, image processing) **sequentially, on several threads, or across worker machines**, watching them live,
+and comparing the measured performance of each strategy. It recommends an execution strategy for each task, verifies
+every result, and produces reports. **Studies** compare algorithms automatically: how their time and memory grow with
+the problem size, and how much faster a task gets with more threads or workers, with the findings explained in
+words.
 
 This page explains how to install and use it. Detailed documentation is listed at the end.
 
@@ -20,6 +22,8 @@ Docker or Node.js has to be installed, and no administrator rights are needed.
 | **Linux** (x86-64) | [DistriCompute-linux-x64.tar.gz](https://github.com/meubaidkaleem-glitch/PDC-Project/releases/latest/download/DistriCompute-linux-x64.tar.gz) |
 
 Release notes, checksums and earlier versions: [Releases](https://github.com/meubaidkaleem-glitch/PDC-Project/releases).
+The newest release is **v0.2.0** (7 December 2026): image processing, scaling and complexity studies, and findings
+reports; see the [changelog](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/CHANGELOG.md).
 
 **Windows**
 
@@ -203,12 +207,14 @@ lists all of them.
 
 ### 3.2 Run a task
 
-1. Open **New task** and choose a category (matrix computations, numerical methods, data processing), then an
-   algorithm, for example *Matrix multiplication*.
+1. Open **New task** and choose a category (matrix computations, numerical methods, data processing, image
+   processing), then an algorithm, for example *Matrix multiplication*.
 2. Enter the input:
    - **Generate test data**: give the size (for example 512 × 512); a seed makes it reproducible.
    - **Use my data**: paste numbers or upload a CSV/text file; matrix sizes are read from the file. Polynomials are
      typed as expressions such as `3x^2 - 2x + 1`.
+   - **A picture** (image filters such as blur, sharpen or edge detection): upload a PNG, JPEG, GIF or BMP file; its
+     width and height fill the form. The result is shown as a picture, checked pixel by pixel, and downloaded as PNG.
 
    Mistakes are shown next to the field before anything runs.
 3. Click **Analyse and recommend**. The advisor shows, for each execution mode, a verdict, an estimated time and
@@ -254,27 +260,46 @@ Buttons: **Cancel** a running experiment, **Run again**, **Copy and edit**, **Re
 
 More screenshots of every page: [docs/screenshots](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/screenshots/README.md).
 
-### 3.5 Reports
+### 3.5 Studies: compare algorithms and scaling automatically
+
+A **study** runs a whole series of experiments, one after another, and analyses them together. Open **Studies**:
+
+- **Complexity study**: choose up to six algorithms, for example *Merge sort* and *Insertion sort*. They run at
+  growing problem sizes n, and the study checks whether their measured time and memory grow as the complexity Core
+  declares for them (O(n log n), O(n²), …), with log-log charts and the algorithms compared head to head.
+- **Scaling study**: one task runs sequentially and on 1, 2, 4, … threads or workers. The study reports the speedup,
+  the efficiency, the Karp–Flatt metric and Amdahl's serial fraction. The **Scaling study** link on an experiment
+  starts one with that experiment's task.
+
+Each study ends in **findings in plain words**, for example *"At n = 64,000, sort.merge took 5.97 ms and
+sort.insertion took 348 ms: 58.3× as long"*, and a PDF, CSV or JSON report. Every number comes from runs that
+actually happened: one warm-up run per experiment is left out, and the fastest measured run is analysed. Use problems
+that take at least a few hundred milliseconds; smaller ones mostly measure overhead, and the study says so. Details:
+[studies.md](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/studies.md).
+
+![Complexity study of merge sort against insertion sort](https://raw.githubusercontent.com/meubaidkaleem-glitch/PDC-Project/feature/application-gui/docs/screenshots/18-complexity-study.png)
+
+### 3.6 Reports
 
 **Reports** downloads an experiment report, a comparison report or your experiment history as **PDF** (to read or
 print), **CSV** (for spreadsheets) or **JSON** (for programs). The experiment and analysis pages have download
-buttons too.
+buttons too, and a study's page downloads its study report.
 
-### 3.6 Workers and the cluster
+### 3.7 Workers and the cluster
 
 **Workers** lists the connected workers with what they reported (processors, memory, algorithms, slots), their
 status, load and history. Administrators can register, approve, deactivate, activate and remove workers and test a
 connection. **Cluster topology** draws the coordinator and its workers. If a worker stops during a run, its work is
 retried on the other workers automatically.
 
-### 3.7 For administrators
+### 3.8 For administrators
 
 - **Settings**: the default scheduling policy of the cluster, the limits in force, users.
 - **Fault lab** (when started with `--districompute.faults.enabled=true`): inject a fault into a simulated worker on
   an isolated test cluster (disconnection, missed heartbeats, corrupted or duplicate results, failures, hangs,
   slowness) and see how it is detected and recovered from. It never affects real experiments or workers.
 
-### 3.8 Using the API
+### 3.9 Using the API
 
 Everything in the interface is available through the REST API under `/api/v1`. When signed in, the API description
 is at <http://localhost:8080/swagger-ui/index.html>. Requests use the session cookie, and every request that changes
@@ -328,8 +353,16 @@ branch:
 | [Security](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/security.md) | Accounts, access, secrets, and what to add in production (HTTPS) |
 | [Workers](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/workers.md) | Worker options, statuses, administration, TLS |
 | [Performance analysis](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/analysis.md) | How comparisons, speedup and efficiency are computed |
+| [Studies](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/studies.md) | Scaling and complexity studies: what is measured, how it is analysed, the findings |
 | [API](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/api.md) | Endpoints and conventions |
 | [Testing](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/testing.md) | Test suites and how to run them |
 | [Implementation report](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/implementation-report.md) | What was built and tested, limitations |
 
 The Core and Distributed components have their own documentation in their branches.
+
+**Presentations and project document.** One PowerPoint deck in plain English per component, with speaker notes:
+[Core](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/core-engine/docs/presentations/DistriCompute-Core.pptx),
+[Distributed](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/distributed-engine/distributed/docs/presentations/DistriCompute-Distributed.pptx),
+[Application](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/presentations/DistriCompute-Application.pptx). The whole project in one
+document: [PDF](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/project-document/DistriCompute-Project-Documentation.pdf),
+[Word](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/project-document/DistriCompute-Project-Documentation.docx).
