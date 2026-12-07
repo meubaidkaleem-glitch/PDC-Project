@@ -76,3 +76,10 @@ Workers send heartbeats to the coordinator. When a worker disconnects, misses he
 corrupted or duplicate result, its work is detected and retried elsewhere. Administrators can rehearse these
 situations in the **fault lab**, which injects faults into simulated workers on an isolated test cluster and never
 touches real experiments.
+
+## Security
+
+- Users sign in with an account; users see their own experiments, administrators see everything.
+- Repeated failed sign-ins are blocked for a while.
+- Requests that change data must carry a CSRF token.
+- Workers join the cluster only with the shared cluster secret; use TLS or a private network between machines.
