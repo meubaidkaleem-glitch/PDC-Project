@@ -86,7 +86,9 @@ PDF (to read and print), CSV (spreadsheets) or JSON (programs) ([reports.md](rep
 
 **Workers** lists the worker processes with what they reported, their status and load. Administrators register,
 approve, deactivate, activate and remove workers and test connections ([workers.md](workers.md)). **Cluster
-topology** draws the coordinator and its workers.
+topology** draws the coordinator and its workers; beside the drawing, each worker shows how many of its slots are in
+use, its cores, memory and CPU load, its last heartbeat and its five most recent attempts, each linked to its
+experiment.
 
 ## 8. For administrators
 

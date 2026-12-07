@@ -48,7 +48,10 @@ the application.
 | `QUARANTINED` | Excluded by the runtime after repeated invalid results; connected, no work |
 | `DEACTIVATED` | Excluded by an administrator (or not approved) |
 
-The cluster topology page draws the coordinator and its workers with their current load.
+The cluster topology page draws the coordinator and its workers with their current load. Beside the drawing, each
+worker has a panel: a meter of the slots in use, its cores, heap and CPU load, the attempts it completed and failed
+since it last connected, its last heartbeat, and its five most recent attempt outcomes (from its stored events),
+each linked to its experiment.
 
 ## 3. Administration
 

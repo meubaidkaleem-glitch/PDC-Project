@@ -4,6 +4,20 @@
 > rewritten to add co-author lines, which changed every hash but no file; [commit-map.md](docs/commit-map.md) gives
 > the current hash of each.
 
+## Unreleased
+
+### Changed
+- Overview: repeated activity events take one line with a count, each line links to its experiment by name, and
+  long ids are shortened.
+- Overview and every table fit a phone screen: smaller cell padding on phones, and the recent experiments table
+  shows short mode names with the status under the name.
+- Cluster topology: a panel beside the drawing shows each worker's slots in use, cores, memory, CPU load, last
+  heartbeat and five most recent attempts.
+
+### Fixed
+- The complexity-study tests (backend and end-to-end) no longer fail on a busy machine; they check what holds on any
+  machine.
+
 ## 0.2.0 — image processing and studies (released 2026-12-07)
 
 Release [v0.2.0](https://github.com/meubaidkaleem-glitch/PDC-Project/releases/tag/v0.2.0), built from `f111be4` and published by workflow run
