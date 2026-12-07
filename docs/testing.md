@@ -55,8 +55,10 @@ API, multipart upload, Server-Sent Events. It covers:
   stored PNG, its preview and its inline download), a picture too large for Core refused from its header before it
   is decoded, a text file named `.png` refused, a picture for a parameter that takes numbers refused, and a
   distributed Mandelbrot rendering stored as a PNG;
-- studies: a complexity study of merge sort and insertion sort (insertion sort's measured exponent above 1.5 and at
-  least 0.4 above merge sort's, the head-to-head at the largest size, the findings, the PDF, CSV and JSON reports,
+- studies: a complexity study of merge sort and insertion sort at n = 8,000 to 64,000 (each verdict agrees with the
+  fits it was drawn from and its explanation quotes the measured exponent; insertion sort's exponent is above 1.2,
+  faster than n log n, and above merge sort's: checks that hold on a busy machine too, where the runs may be too
+  noisy for a verdict; the head-to-head at the largest size, the findings, the PDF, CSV and JSON reports,
   invalid algorithms and sizes, other users' studies hidden); a scaling study of prime counting on threads against
   the sequential run (speedup, Karp–Flatt, Amdahl's law or the superlinear finding, whichever the measurements show)
   and one on workers with the default levels against one worker; parallel modes required, sequential-only
@@ -116,7 +118,7 @@ that tests can kill a worker or crash and restart the backend. Tests run one at 
 | `02-batch` | A benchmark batch built in the interface from a completed experiment (sequential, 2 threads, distributed, 2 repetitions each), run to completion; the comparison's findings; the comparison report as PDF |
 | `03-faults` (1) | A third worker process is killed with SIGKILL while it runs partitions of a 1500 × 1500 distributed multiplication: the experiment completes, its result is verified, at least one partition was retried, the event log shows it and the worker shows as lost |
 | `03-faults` (2) | The backend is killed with SIGKILL during a run and started again: the experiment is marked failed because of the restart, both worker processes reconnect, and a new distributed experiment completes |
-| `04-studies` (1) | A complexity study of merge sort and insertion sort created in the form at n = 4,000 to 32,000 with 3 measured runs: insertion sort's measured time exponent is above 1.5 and at least 0.4 above merge sort's; the verdict table, the log-log chart, the head-to-head and the growth ranking are shown; the study report downloads as PDF |
+| `04-studies` (1) | A complexity study of merge sort and insertion sort created in the form at n = 8,000 to 64,000 with 3 measured runs: insertion sort's measured time exponent is above 1.2 and above merge sort's; the verdict table, the log-log chart, the head-to-head and the growth ranking are shown; the study report downloads as PDF |
 | `04-studies` (2) | A completed experiment turned into a scaling study with its **Scaling study** link (form prefilled with its name and parameters), on 1 and 2 threads; the speedup chart and the best speedup are shown |
 | `04-studies` (3) | A 48 × 32 PNG picture uploaded for the image filter (width and height filled in from it), inverted on threads; the result is shown as a 48 × 32 picture and served as `image/png` |
 
