@@ -80,8 +80,10 @@ done
 [ "$ACTIVE" = 2 ] || { echo "FAIL: $ACTIVE active local workers" >&2; exit 1; }
 echo "2 local workers active"
 
-# The application reports the version in the package's name (the launcher passes it on).
-EXPECTED="$(basename "$ARCHIVE" | sed -n 's/^DistriCompute-\(.*\)-linux-x64\.tar\.gz$/\1/p')"
+# The application reports the version in the name of the package's folder (the launcher passes it on); the
+# released file's name has no version.
+EXPECTED="$(basename "$(dirname "$LAUNCHER")" | sed -n 's/^DistriCompute-\(.*\)-linux-x64$/\1/p')"
+[ -n "$EXPECTED" ] || { echo "FAIL: no version in the folder name $(dirname "$LAUNCHER")" >&2; exit 1; }
 REPORTED="$(api GET /api/v1/system/info | json "d['application']")"
 [ "$REPORTED" = "$EXPECTED" ] || { echo "FAIL: reports version $REPORTED, expected $EXPECTED" >&2; exit 1; }
 echo "reports version $REPORTED"

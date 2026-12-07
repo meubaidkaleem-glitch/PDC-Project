@@ -101,8 +101,11 @@ try {
     if ($active.Count -ne 2) { throw "$($active.Count) active local workers" }
     Write-Host '2 local workers active'
 
-    # The application reports the version in the package's name (the launcher passes it on).
-    $expected = [IO.Path]::GetFileName($Archive) -replace '^DistriCompute-(.+)-windows-x64\.zip$', '$1'
+    # The application reports the version in the name of the package's folder (the launcher passes it on); the
+    # released file's name has no version.
+    $folder = Split-Path (Split-Path $launcher -Parent) -Leaf
+    if ($folder -notmatch '^DistriCompute-(.+)-windows-x64$') { throw "No version in the folder name $folder" }
+    $expected = $Matches[1]
     $reported = (Invoke-Api GET '/api/v1/system/info').application
     if ($reported -ne $expected) { throw "Reports version $reported, expected $expected" }
     Write-Host "Reports version $reported"
