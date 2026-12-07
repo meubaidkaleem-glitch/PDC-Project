@@ -3,6 +3,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { useApi, useEventStream, useThrottled } from '../api/hooks';
 import type { Dashboard } from '../api/types';
 import { Badge, Card, EmptyState, ErrorState, PageHeader, Spinner, Stat, StatusBadge, Table } from '../components/ui';
+import { summarizeActivity } from '../lib/activity';
 import { formatAge, formatDuration } from '../lib/format';
 import { MODE_SHORT, modeLabel } from '../lib/labels';
 
@@ -92,9 +93,11 @@ export function DashboardPage() {
         <Card title="Recent activity">
           {data.recentEvents.length === 0 ? <EmptyState title="No events yet" /> : (
             <ul className="space-y-1.5 text-sm">
-              {data.recentEvents.map((e) => (
-                <li key={e.id ?? e.occurredAt + e.type} className="flex items-start gap-2">
-                  <Badge tone={e.severity === 'ERROR' ? 'red' : e.severity === 'WARN' ? 'amber' : 'gray'}>{e.type.toLowerCase().replace(/_/g, ' ')}</Badge>
+              {summarizeActivity(data.recentEvents).map((e) => (
+                <li key={e.key} className="flex items-start gap-2">
+                  <Badge tone={e.severity === 'ERROR' ? 'red' : e.severity === 'WARN' ? 'amber' : 'gray'}>
+                    {e.type.toLowerCase().replace(/_/g, ' ')}{e.count > 1 ? ` ×${e.count}` : ''}
+                  </Badge>
                   <span className="min-w-0 flex-1 truncate" title={e.message}>{e.message}</span>
                   <span className="shrink-0 text-xs text-slate-500">{formatAge(e.occurredAt)}</span>
                 </li>
