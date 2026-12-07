@@ -38,3 +38,13 @@ The project has three components. Each is developed on its own branch and kept s
 
 The application includes Core and Distributed as pinned Git submodules, so the downloads and the server installation
 are built from the `feature/application-gui` branch.
+
+## How a task runs
+
+1. A user chooses an algorithm and its input in the web interface: generated test data, their own numbers, or a
+   picture.
+2. The advisor estimates the time for each execution mode and recommends one.
+3. The backend splits the work into partitions and runs them on threads or sends them to workers through the
+   coordinator.
+4. If a worker stops, its partitions are retried on the other workers automatically.
+5. The result is verified, stored, and shown with its metrics, events and timeline.
