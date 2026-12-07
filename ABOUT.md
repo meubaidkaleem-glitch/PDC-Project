@@ -48,3 +48,14 @@ are built from the `feature/application-gui` branch.
    coordinator.
 4. If a worker stops, its partitions are retried on the other workers automatically.
 5. The result is verified, stored, and shown with its metrics, events and timeline.
+
+## Technology
+
+| Layer | Technology |
+|---|---|
+| Web interface | React |
+| Backend and API | Java 21, Spring Boot, REST under `/api/v1` |
+| Database | MySQL 8.4 |
+| Workers | Java 21 processes connecting to the coordinator on port 7650 |
+| Packaging | Docker Compose, plus self-contained Windows and Linux downloads |
+| Testing | Unit and integration tests, Docker-based smoke tests, Playwright end-to-end tests |
