@@ -119,4 +119,6 @@ checks the Docker Compose deployment. [docs/testing.md](docs/testing.md) describ
 | [docs/workers.md](docs/workers.md) | Starting and managing worker processes, TLS |
 | [docs/fault-tolerance.md](docs/fault-tolerance.md) | Failures at each level and how they are handled and tested |
 | [docs/implementation-report.md](docs/implementation-report.md) | What was built and tested, known limitations, component versions |
+| [docs/presentations/DistriCompute-Application.pptx](docs/presentations/DistriCompute-Application.pptx) | Presentation of the application in plain English (PowerPoint, 15 slides with speaker notes); the Core and Distributed presentations are on their branches |
+| [Project document (PDF)](docs/project-document/DistriCompute-Project-Documentation.pdf), [Word](docs/project-document/DistriCompute-Project-Documentation.docx) | The whole project in one document: components, features, architecture, results, tests, limitations (24 pages) |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes |
