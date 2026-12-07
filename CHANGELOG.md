@@ -4,7 +4,7 @@
 > rewritten to add co-author lines, which changed every hash but no file; [commit-map.md](docs/commit-map.md) gives
 > the current hash of each.
 
-## Unreleased — image processing and studies (branch `feature/application-gui`)
+## 0.2.0 — image processing and studies (2026-12-07)
 
 ### Added
 
@@ -38,6 +38,9 @@
 - Study PDF reports: a section heading no longer ends a page while its chart starts the next; a logarithmic x axis
   with few values (1, 2, 4 threads; doubling sizes) is ticked at those values; memory is plotted on round KiB or MiB
   ticks.
+- The Windows and Linux packages report their release version (in reports and on the system page) instead of
+  `0.1.0-SNAPSHOT`; both package tests check it.
+- CI: every job has its own Maven cache, and downloads refused by Maven Central's rate limit are retried.
 
 ## 0.1.0 — Windows and Linux packages (released 2026-11-25)
 

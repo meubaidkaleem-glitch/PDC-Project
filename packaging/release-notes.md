@@ -1,6 +1,8 @@
 DistriCompute @VERSION@: run, measure and compare sequential, multithreaded and distributed computations from your
 browser. This release packages the application branch `feature/application-gui` at @COMMIT@ with the pinned
 DistriCompute-Core and DistriCompute-Distributed.
+What is new in this version: see the
+[changelog](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/v@VERSION@/CHANGELOG.md).
 
 ## Install on Windows (nothing else needed)
 
