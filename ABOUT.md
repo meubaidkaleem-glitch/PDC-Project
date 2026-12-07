@@ -89,3 +89,10 @@ touches real experiments.
 The newest release is **v0.2.0** (7 December 2026), which added image processing, scaling and complexity studies,
 and findings reports. Downloads and release notes are on the
 [Releases](https://github.com/meubaidkaleem-glitch/PDC-Project/releases) page.
+
+## Learn more
+
+- [README.md](README.md): installation and usage.
+- [User guide](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/user-guide.md)
+- [Implementation report](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/implementation-report.md)
+- [Project document (PDF)](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/project-document/DistriCompute-Project-Documentation.pdf)
