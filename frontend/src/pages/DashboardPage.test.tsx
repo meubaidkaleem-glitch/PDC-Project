@@ -18,7 +18,16 @@ describe('DashboardPage', () => {
     const stat = (label: string) => screen.getByText(label, { selector: 'p' }).parentElement!;
     expect(within(stat('Experiments')).getByText(String(dashboard.experiments.total))).toBeInTheDocument();
     expect(within(stat('Connected workers')).getByText(String(dashboard.workers.connected))).toBeInTheDocument();
-    for (const e of dashboard.recentExperiments) expect(screen.getByRole('link', { name: e.name })).toBeInTheDocument();
+    const recent = within(screen.getByRole('table'));
+    for (const e of dashboard.recentExperiments) expect(recent.getByRole('link', { name: e.name })).toBeInTheDocument();
+    // Activity: alike events in a row take one line, linked to their experiment by name, with short ids.
+    expect(screen.getByText('attempt succeeded ×4')).toBeInTheDocument();
+    expect(screen.getByText('attempt accepted ×3')).toBeInTheDocument();
+    expect(screen.getByText('task status changed ×2')).toBeInTheDocument();
+    const linked = screen.getAllByRole('link', { name: 'Distributed 768 x3' })
+      .filter((a) => a.getAttribute('href') === '/experiments/d847ce57-7499-4b08-b357-49496ebb478c');
+    expect(linked.length).toBeGreaterThan(1);
+    expect(screen.getByText(/task d847ce57…-r3: AGGREGATING -> COMPLETED/)).toBeInTheDocument();
     expect(screen.getAllByText('connecting').length).toBeGreaterThan(0);
 
     act(() => FakeEventSource.instances[0].open());

@@ -20,6 +20,7 @@ export function DashboardPage() {
   if (!data) return null;
 
   const s = data.experiments.byStatus;
+  const names = new Map(data.recentExperiments.map((e) => [e.id, e.name]));
   const chart = data.performance.map((p) => ({ mode: MODE_SHORT[p.mode] ?? p.mode, seconds: p.medianWallTimeMs / 1000,
     runs: p.completedRuns }));
 
@@ -98,7 +99,11 @@ export function DashboardPage() {
                   <Badge tone={e.severity === 'ERROR' ? 'red' : e.severity === 'WARN' ? 'amber' : 'gray'}>
                     {e.type.toLowerCase().replace(/_/g, ' ')}{e.count > 1 ? ` ×${e.count}` : ''}
                   </Badge>
-                  <span className="min-w-0 flex-1 truncate" title={e.message}>{e.message}</span>
+                  <span className="min-w-0 flex-1 truncate" title={e.message}>
+                    {e.experimentId && <><Link className="font-medium text-blue-700 hover:underline dark:text-blue-400" to={`/experiments/${e.experimentId}`}>
+                      {names.get(e.experimentId) ?? 'Experiment'}</Link>: </>}
+                    {e.message}
+                  </span>
                   <span className="shrink-0 text-xs text-slate-500">{formatAge(e.occurredAt)}</span>
                 </li>
               ))}
