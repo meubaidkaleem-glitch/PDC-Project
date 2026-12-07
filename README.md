@@ -366,3 +366,7 @@ The Core and Distributed components have their own documentation in their branch
 [Application](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/presentations/DistriCompute-Application.pptx). The whole project in one
 document: [PDF](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/project-document/DistriCompute-Project-Documentation.pdf),
 [Word](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/feature/application-gui/docs/project-document/DistriCompute-Project-Documentation.docx).
+
+## About
+
+What the project is, why it exists and how its parts fit together: [ABOUT.md](ABOUT.md).
