@@ -116,6 +116,7 @@ To run a benchmark suite and write JSON, CSV and Markdown reports:
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commits, pull requests, definition of done |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes |
 | [docs/implementation-report.md](docs/implementation-report.md) | What is done, partial and missing; test results; limitations |
+| [docs/presentations/DistriCompute-Core.pptx](docs/presentations/DistriCompute-Core.pptx) | Presentation of Core in plain English (PowerPoint, 11 slides with speaker notes) |
 | [examples/](examples) | Example task and result documents |
 | [benchmarks/](benchmarks) | Benchmark suites and measured results |
 

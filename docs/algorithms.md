@@ -265,3 +265,33 @@ channel and the digest `sha256` over the size and every pixel.
 * **Verification:** exact recomputation of every output pixel.
 * **Limitations:** 8-bit RGB without transparency. Inline images are limited to 4,194,304 pixels because they
   travel inside the task's parameters.
+
+## Scientific simulations
+
+### `simulation.heat-diffusion` — 2-D heat diffusion
+
+Explicit finite-difference (FTCS) simulation of heat on an `size × size` plate with edges held at 0:
+`u' = u + alpha · (north + south + west + east − 4u)`, for `steps` steps (at most 500), stable for
+`alpha ≤ 0.25`. The initial plate is generated (a 100° square in the middle, a 60° square towards a corner), so no
+input travels. The result is the temperature field as a matrix.
+
+- **Partitioning** (`BLOCK_2D`): row bands or 2-D blocks. Each partition evolves its block with a halo ("ghost
+  zone") of `steps` cells whose outer edge stays frozen; errors from that edge travel one cell per step and never
+  reach the block. No communication during the run, at the price of recomputing the halo, so the default plan uses
+  no more bands than `size / steps`. One kernel (`HeatProblem.evolve`) serves the whole plate, a block and a single
+  cell, so every mode gives bitwise identical fields.
+- **Verification**: sampled cells (the centre always) recomputed independently from their dependency cone, bit for
+  bit, within a budget of 1.5·10⁸ cell updates; and the maximum principle (every value in [0, 100]) on every cell.
+- **Complexity**: n is the plate's side; O(n²) time per step and O(n²) space.
+
+### `simulation.n-body` — N-body gravity step
+
+One symplectic-Euler step of `bodies` self-gravitating bodies (G = 1, Plummer softening) by direct O(n²) summation.
+The system is generated from `seed` (uniform cube, small velocities, total mass about 1); the result is an `n × 6`
+matrix of new positions and velocities.
+
+- **Partitioning** (`RANGE`): ranges of bodies. A worker regenerates the whole system from the seed (O(n)) and
+  computes the forces on its bodies (O(n · range)). Forces on a body are summed in ascending body order in every
+  mode, so results are bitwise identical.
+- **Verification**: up to 256 sampled bodies recomputed independently, bit for bit.
+- **Complexity**: n is the number of bodies; O(n²) time, O(n) space.

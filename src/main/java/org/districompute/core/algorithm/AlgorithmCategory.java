@@ -13,5 +13,7 @@ public enum AlgorithmCategory {
     /** Data processing such as searching, filtering, aggregation and statistics. */
     DATA_PROCESSING,
     /** Image generation and processing, such as fractal rendering and image filters. */
-    IMAGE_PROCESSING
+    IMAGE_PROCESSING,
+    /** Scientific simulations such as heat diffusion and gravitational N-body dynamics. */
+    SIMULATION
 }
