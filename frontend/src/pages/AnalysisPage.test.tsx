@@ -81,4 +81,50 @@ describe('AnalysisPage', () => {
     expect(await screen.findByText('Select at least two experiments to compare.')).toBeInTheDocument();
     expect(await screen.findByText('No completed experiments yet')).toBeInTheDocument();
   });
+
+  it('shows efficiency with Amdahl, every run, throughput, the GPU breakdown and the overview', async () => {
+    const sequential = comparison.experiments.find((e) => e.mode === 'SEQUENTIAL_CPU')!;
+    const gpu = { ...sequential, id: 'gpu-1', name: 'GPU 768', mode: 'GPU' as const, speedup: 8, efficiency: null,
+      throughput: 9e9, karpFlatt: null, gpu: { toDeviceMs: 30, kernelMs: 10, toHostMs: 20, transferShare: 0.8 },
+      runs: sequential.runs.map((r) => ({ ...r, executionMs: 60 })) };
+    const enriched: Comparison = {
+      ...comparison,
+      experiments: [...comparison.experiments.map((e) => ({ ...e, throughput: 1e9, karpFlatt: null, gpu: null,
+        runs: e.runs.map((r) => ({ ...r, executionMs: r.wallTimeMs / 2 })) })), gpu],
+      amdahl: [{ mode: 'MULTITHREADED_CPU', unit: 'threads', fit: { baselineMs: 500, serialFraction: 0.2, maxSpeedup: 5,
+        fitError: 0.05, bestP: 4, bestSpeedup: 2.5, efficientUpTo: 4, trend: null, superlinear: false,
+        points: [{ p: 2, timeMs: 300, speedup: 1.67, efficiency: 0.83, karpFlatt: 0.2, amdahlSpeedup: 1.67 },
+          { p: 4, timeMs: 200, speedup: 2.5, efficiency: 0.63, karpFlatt: 0.2, amdahlSpeedup: 2.5 }] } }],
+    };
+    fakeBackend({ 'GET /api/v1/auth/session': session, 'POST /api/v1/analysis/compare': enriched });
+    renderApp(`/analysis?ids=${[...ids, 'gpu-1'].join(',')}`);
+    const amdahl = within((await screen.findByRole('heading', { name: "Efficiency and Amdahl's law" })).closest('section')!);
+    expect(amdahl.getByText(/Serial fraction f = 20\.0 %, so at most 5\.0× however many threads/)).toBeInTheDocument();
+    expect(amdahl.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[4].textContent)).toEqual(['0.200', '0.200']);
+    const runs = within(screen.getByRole('heading', { name: 'Every run' }).closest('section')!);
+    expect(runs.getByText(/All \d+ runs produced the identical verified result/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Throughput' })).toBeInTheDocument();
+    const split = within(screen.getByRole('heading', { name: 'GPU time breakdown' }).closest('section')!);
+    expect(split.getByText('80% of the time is copying')).toBeInTheDocument();
+  });
+
+  it('summarises the fastest strategy of every workload', async () => {
+    fakeBackend({
+      'GET /api/v1/auth/session': session,
+      'GET /api/v1/analysis/workloads': workloads,
+      'GET /api/v1/analysis/overview': [
+        { key: 'a', algorithm: 'matrix.multiply', dimensions: { rowsA: 1024 }, bestMs: { SEQUENTIAL_CPU: 2000, MULTITHREADED_CPU: 400, GPU: 80 },
+          fastest: 'GPU', bestSpeedup: 25, experimentIds: ['s', 't', 'g'] },
+        { key: 'b', algorithm: 'sort.insertion', dimensions: { size: 5000 }, bestMs: { SEQUENTIAL_CPU: 15 },
+          fastest: 'SEQUENTIAL_CPU', bestSpeedup: 1, experimentIds: ['i'] },
+      ],
+    });
+    renderApp('/analysis');
+    const card = within((await screen.findByRole('heading', { name: /Overview: the fastest strategy/ })).closest('section')!);
+    const rows = card.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent));
+    expect(rows[0].slice(5, 7)).toEqual(['GPU', '25.00×']);
+    expect(rows[1][2]).not.toBe('—');
+    expect(card.getByRole('link', { name: 'Compare' })).toHaveAttribute('href', '/analysis?ids=s,t,g');
+    expect(card.getByText(/GPU: fastest for 1 of 2/)).toBeInTheDocument();
+  });
 });

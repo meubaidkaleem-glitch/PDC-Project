@@ -20,7 +20,10 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.districompute.app.analysis.AnalysisViews.CompareRequest;
+import org.districompute.app.analysis.AnalysisViews.AmdahlView;
 import org.districompute.app.analysis.AnalysisViews.Compared;
+import org.districompute.app.analysis.AnalysisViews.GpuBreakdown;
+import org.districompute.app.analysis.AnalysisViews.OverviewRow;
 import org.districompute.app.analysis.AnalysisViews.Comparison;
 import org.districompute.app.analysis.AnalysisViews.Issue;
 import org.districompute.app.analysis.AnalysisViews.RunPoint;
@@ -168,8 +171,11 @@ public class AnalysisService {
                         + "workers), aggregation and verification; median of completed runs"
                 : "wall time measured by the application from submission to the stored result, including waiting "
                         + "for other runs; median of completed runs";
+        List<AmdahlView> amdahl = comparable && sequentialBaseline && baseline.time(chosen) != null
+                ? amdahl(compared, baseline.time(chosen).median(), chosen) : List.of();
         return new Comparison(Instant.now(clock), comparable, baseline == null ? null : baseline.experiment.getId(),
-                baselineReason, basis, description, compared, issues, summary(compared, comparable, baseline, basis));
+                baselineReason, basis, description, compared, issues, summary(compared, comparable, baseline, basis),
+                amdahl);
     }
 
     /**
@@ -434,6 +440,20 @@ public class AnalysisService {
         Set<String> digests = m.runs.stream().map(ExperimentRun::getResultDigest).filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         Number operations = m.summary.get("estimatedOperations") instanceof Number n ? n : null;
+        Integer level = "MULTITHREADED_CPU".equals(mode) ? threads : "DISTRIBUTED_CPU".equals(mode) ? workers : null;
+        Double karpFlatt = efficiency != null && level != null && level > 1
+                ? (1 / speedup - 1.0 / level) / (1 - 1.0 / level) : null;
+        GpuBreakdown gpu = null;
+        if ("GPU".equals(mode) && !m.runs.isEmpty()) {
+            Double toDevice = metricMedian(m, "partitioning_time");
+            Double kernel = metricMedian(m, "compute_time");
+            Double toHost = metricMedian(m, "aggregation_time");
+            if (toDevice != null && kernel != null && toHost != null) {
+                Double execution = m.execution == null ? null : m.execution.median();
+                gpu = new GpuBreakdown(toDevice, kernel, toHost, execution == null || execution <= 0 ? null
+                        : (toDevice + toHost) / execution);
+            }
+        }
         return new Compared(e.getId(), e.getName(), e.getOwner().getUsername(), e.getAlgorithmId(),
                 e.getAlgorithmVersion(), mode, e.getStatus().name(), e.getInputSource().name(), m.dimensions(),
                 operations == null ? null : operations.doubleValue(), (String) m.summary.get("operationUnit"),
@@ -441,9 +461,94 @@ public class AnalysisService {
                 "DISTRIBUTED_CPU".equals(mode) ? workers : null, partitions, e.getSchedulingPolicy(), m.wall,
                 m.execution, m.waiting,
                 m.runs.stream().filter(r -> r.getWallTimeMs() != null)
-                        .map(r -> new RunPoint(r.getRunIndex(), r.getWallTimeMs(), r.getResultDigest())).toList(),
+                        .map(r -> new RunPoint(r.getRunIndex(), r.getWallTimeMs(), r.getResultDigest(),
+                                m.metrics.getOrDefault(r.getId(), Map.of()).get("execution_time"))).toList(),
                 speedup, range, efficiency, efficiencyBasis, breakdown, indicators,
-                digests.size() == 1 ? digests.iterator().next() : null, digests.size() <= 1);
+                digests.size() == 1 ? digests.iterator().next() : null, digests.size() <= 1, karpFlatt,
+                metricMedian(m, "throughput_operations"), gpu);
+    }
+
+    /**
+     * Amdahl's law per parallel mode: the compared runs of that mode, by thread or worker count (the fastest when
+     * several share a count), against the sequential baseline's median time.
+     */
+    private static List<AmdahlView> amdahl(List<Compared> compared, double baselineMs, String basis) {
+        List<AmdahlView> out = new ArrayList<>();
+        for (String mode : List.of("MULTITHREADED_CPU", "DISTRIBUTED_CPU")) {
+            Map<Integer, Double> best = new TreeMap<>();
+            for (Compared c : compared) {
+                Integer p = "MULTITHREADED_CPU".equals(mode) ? c.threads() : c.workers();
+                Stats time = EXECUTION_TIME.equals(basis) ? c.executionTime() : c.wallTime();
+                if (mode.equals(c.mode()) && p != null && p > 0 && time != null && time.median() > 0) {
+                    best.merge(p, time.median(), Math::min);
+                }
+            }
+            if (!best.isEmpty() && baselineMs > 0) {
+                List<org.districompute.app.study.ScalingFit.Level> levels = best.entrySet().stream()
+                        .map(e -> new org.districompute.app.study.ScalingFit.Level(e.getKey(), e.getValue())).toList();
+                out.add(new AmdahlView(mode, "MULTITHREADED_CPU".equals(mode) ? "threads" : "workers",
+                        org.districompute.app.study.ScalingFit.fit(baselineMs, levels)));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Every workload the user has measured, with the fastest median execution time of each mode: which strategy
+     * wins for which algorithm and size, across all experiments rather than one comparison at a time.
+     *
+     * @return one row per workload, newest first
+     */
+    @Transactional(readOnly = true)
+    public List<OverviewRow> overview() {
+        Long ownerId = currentUser.isAdmin() ? null : currentUser.require().getId();
+        List<Experiment> recent = experiments.findFinished(ownerId, FINISHED, PageRequest.of(0, WORKLOAD_SCAN));
+        List<ExperimentRun> done = runs.findByExperimentIdInAndStatus(recent.stream().map(Experiment::getId).toList(),
+                RunStatus.COMPLETED);
+        Map<Long, Double> executionByRun = new java.util.HashMap<>();
+        if (!done.isEmpty()) {
+            metrics.findByRunIdInAndMetricName(done.stream().map(ExperimentRun::getId).toList(), "execution_time")
+                    .forEach(m -> executionByRun.put(m.getRunId(), m.getMetricValue()));
+        }
+        Map<String, List<Double>> timesByExperiment = new java.util.HashMap<>();
+        done.forEach(r -> {
+            Double t = executionByRun.get(r.getId());
+            if (t != null) {
+                timesByExperiment.computeIfAbsent(r.getExperimentId(), k -> new ArrayList<>()).add(t);
+            }
+        });
+        Map<String, List<Experiment>> groups = new LinkedHashMap<>();
+        for (Experiment e : recent) {
+            if (timesByExperiment.containsKey(e.getId())) {
+                groups.computeIfAbsent(e.getAlgorithmId() + "@" + e.getAlgorithmVersion() + " "
+                        + canonical(dimensions(e)), k -> new ArrayList<>()).add(e);
+            }
+        }
+        List<OverviewRow> out = new ArrayList<>();
+        groups.forEach((key, list) -> {
+            Map<String, Double> bestMs = new LinkedHashMap<>();
+            Map<String, String> bestId = new LinkedHashMap<>();
+            for (String mode : List.of("SEQUENTIAL_CPU", "MULTITHREADED_CPU", "DISTRIBUTED_CPU", "GPU")) {
+                for (Experiment e : list) {
+                    if (!mode.equals(e.getExecutionMode())) {
+                        continue;
+                    }
+                    double median = median(timesByExperiment.get(e.getId()).stream().mapToDouble(Double::doubleValue)
+                            .sorted().toArray());
+                    if (!bestMs.containsKey(mode) || median < bestMs.get(mode)) {
+                        bestMs.put(mode, median);
+                        bestId.put(mode, e.getId());
+                    }
+                }
+            }
+            String fastest = bestMs.entrySet().stream().min(Map.Entry.comparingByValue()).map(Map.Entry::getKey)
+                    .orElse(null);
+            Double sequential = bestMs.get("SEQUENTIAL_CPU");
+            Double speedup = sequential == null || fastest == null ? null : sequential / bestMs.get(fastest);
+            out.add(new OverviewRow(key, list.get(0).getAlgorithmId(), dimensions(list.get(0)), bestMs, fastest,
+                    speedup, List.copyOf(bestId.values())));
+        });
+        return out;
     }
 
     /** Median milliseconds per Core phase, and the rest of the wall time as "other". */

@@ -424,6 +424,8 @@ export interface RunPoint {
   runIndex: number;
   wallTimeMs: number;
   resultDigest: string | null;
+  /** Core's execution time of the run, or null. */
+  executionMs: number | null;
 }
 
 export interface ComparedExperiment {
@@ -457,6 +459,12 @@ export interface ComparedExperiment {
   indicators: Record<string, number>;
   resultDigest: string | null;
   resultsConsistent: boolean;
+  /** Experimentally determined serial fraction for parallel runs with more than one thread or worker. */
+  karpFlatt: number | null;
+  /** Median operations per second. */
+  throughput: number | null;
+  /** GPU runs: copies and kernel time. */
+  gpu: GpuBreakdown | null;
 }
 
 export type ComparisonBasis = 'EXECUTION_TIME' | 'WALL_TIME';
@@ -465,6 +473,30 @@ export interface ComparisonIssue {
   severity: 'ERROR' | 'WARNING' | 'INFO';
   code: string;
   message: string;
+  experimentIds: string[];
+}
+
+export interface GpuBreakdown {
+  toDeviceMs: number;
+  kernelMs: number;
+  toHostMs: number;
+  transferShare: number | null;
+}
+
+export interface AmdahlView {
+  mode: ExecutionMode;
+  unit: 'threads' | 'workers';
+  fit: ScalingFit;
+}
+
+/** One workload with the fastest median time of every mode measured for it. */
+export interface OverviewRow {
+  key: string;
+  algorithm: string;
+  dimensions: Record<string, number>;
+  bestMs: Partial<Record<ExecutionMode, number>>;
+  fastest: ExecutionMode | null;
+  bestSpeedup: number | null;
   experimentIds: string[];
 }
 
@@ -478,6 +510,8 @@ export interface Comparison {
   experiments: ComparedExperiment[];
   issues: ComparisonIssue[];
   summary: string[];
+  /** Amdahl's law per parallel mode, against a sequential baseline. */
+  amdahl: AmdahlView[];
 }
 
 export interface WorkloadGroup {

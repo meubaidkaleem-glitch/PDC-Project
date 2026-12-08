@@ -167,7 +167,7 @@ abstract class ApplicationIntegrationTest {
     @Test
     void theCatalogIsCoresRegistry() {
         JsonNode algorithms = alice.get("/api/v1/algorithms").json();
-        assertEquals(13, algorithms.size());
+        assertEquals(16, algorithms.size(), "15 built into Core and the example plug-in");
         JsonNode multiply = alice.get("/api/v1/algorithms/matrix.multiply").json();
         assertEquals("MATRIX", multiply.path("category").stringValue());
         Map<String, Boolean> executable = new LinkedHashMap<>();
@@ -180,7 +180,12 @@ abstract class ApplicationIntegrationTest {
                 c.path("available").asBoolean()));
         assertTrue(categories.get("MATRIX") && categories.get("NUMERICAL") && categories.get("DATA")
                 && categories.get("IMAGE_SIGNAL"));
-        assertFalse(categories.get("SIMULATION"), "categories without Core algorithms are not presented as functional");
+        assertTrue(categories.get("SIMULATION") && categories.get("CUSTOM"),
+                "simulations are built in; the example plug-in is a custom algorithm");
+        JsonNode collatz = alice.get("/api/v1/algorithms/custom.collatz").json();
+        assertEquals("CUSTOM", collatz.path("category").stringValue());
+        assertEquals("SIMULATION", alice.get("/api/v1/algorithms/simulation.heat-diffusion").json().path("category")
+                .stringValue());
 
         JsonNode merge = alice.get("/api/v1/algorithms/sort.merge").json().path("complexity");
         assertEquals("O(n log n)", merge.path("timeNotation").stringValue());
@@ -799,10 +804,15 @@ abstract class ApplicationIntegrationTest {
         List<String> planned = new ArrayList<>();
         created.json().path("points").forEach(p -> planned.add(p.path("algorithm").stringValue() + " "
                 + p.path("mode").stringValue()));
+        // Distributed points need a connected worker at planning time; without one they are skipped, with the reason.
+        String plannedSkips = created.json().path("strategy").path("skipped").toString();
+        boolean workersUp = !plannedSkips.contains("distributed workers: no connected worker");
         List<String> expected = new ArrayList<>();
         for (String algorithm : List.of("matrix.multiply", "numeric.monte-carlo")) {
-            expected.addAll(List.of(algorithm + " SEQUENTIAL_CPU", algorithm + " MULTITHREADED_CPU",
-                    algorithm + " DISTRIBUTED_CPU"));
+            expected.addAll(List.of(algorithm + " SEQUENTIAL_CPU", algorithm + " MULTITHREADED_CPU"));
+            if (workersUp) {
+                expected.add(algorithm + " DISTRIBUTED_CPU");
+            }
             if (gpu) {
                 expected.add(algorithm + " GPU");
             }
@@ -818,12 +828,12 @@ abstract class ApplicationIntegrationTest {
         JsonNode matrix = strategy.path("algorithms").get(0);
         assertEquals("matrix.multiply", matrix.path("algorithm").stringValue());
         assertTrue(matrix.path("sequentialMs").asDouble() > 0, matrix.toString());
-        assertEquals(gpu ? 4 : 3, matrix.path("modes").size(), matrix.toString());
+        assertEquals(2 + (workersUp ? 1 : 0) + (gpu ? 1 : 0), matrix.path("modes").size(), matrix.toString());
         matrix.path("modes").forEach(m -> assertTrue(m.path("speedup").asDouble() > 0, m.toString()));
         assertEquals(1.0, matrix.path("modes").get(0).path("speedup").asDouble(), 1e-9);
         assertTrue(matrix.path("modes").get(1).path("efficiency").isNumber(), "threads report efficiency");
         assertTrue(matrix.path("fastest").isString(), matrix.toString());
-        assertEquals(3, strategy.path("ranking").size() + (gpu ? -1 : 0), strategy.toString());
+        assertEquals(4, strategy.path("ranking").size(), "every compared mode is ranked: " + strategy);
         String skipped = strategy.path("skipped").toString();
         assertTrue(skipped.contains("Insertion sort, parallel CPU: Core does not implement"), skipped);
         assertEquals(!gpu, skipped.contains("Matrix multiplication (cache-blocked), GPU:"), skipped);

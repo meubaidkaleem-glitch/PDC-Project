@@ -20,7 +20,10 @@ public enum ApplicationCategory {
             "Mandelbrot rendering and image filters (blur, sharpen, edge detection and more) on generated or uploaded "
                     + "images.",
             Set.of(AlgorithmCategory.IMAGE_PROCESSING)),
-    SIMULATION("Scientific simulations", "No simulation algorithm is registered in DistriCompute-Core.", Set.of()),
+    SIMULATION("Scientific simulations",
+            "Heat diffusion over a plate (finite-difference stencil) and gravitational N-body dynamics (all-pairs "
+                    + "forces), exact in every execution mode.",
+            Set.of(AlgorithmCategory.SIMULATION)),
     CUSTOM("Custom registered algorithms",
             "Algorithms registered with Core's service loader (AlgorithmProvider) in addition to the built-in ones.",
             Set.of());

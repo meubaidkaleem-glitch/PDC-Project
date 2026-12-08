@@ -42,4 +42,14 @@ public class AnalysisController {
     public List<WorkloadGroup> workloads() {
         return analysis.workloads();
     }
+
+    /**
+     * The fastest median time of every execution mode, per workload: which strategy wins for which algorithm.
+     *
+     * @return one row per workload, newest first
+     */
+    @GetMapping("/overview")
+    public List<AnalysisViews.OverviewRow> overview() {
+        return analysis.overview();
+    }
 }

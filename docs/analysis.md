@@ -102,3 +102,18 @@ group can be compared at once.
 - Efficiency counts threads or workers, not cores, and does not account for hyper-threading.
 - Distributed runs on workers that share a machine with the application (as in a local trial) compete with it for
   the same processors.
+
+## Further analysis on the page
+
+Computed by the same comparison (`POST /api/v1/analysis/compare`) from stored measurements:
+
+| Section | What it shows |
+|---|---|
+| **Efficiency and Amdahl's law** | Efficiency of every parallel experiment against a sequential baseline, and, per parallel mode (threads, workers), Amdahl's law fitted to the compared levels: serial fraction f, the speedup limit 1/f, the largest level with at least 50 % efficiency, and per level the Karp–Flatt metric e = (1/S − 1/p)/(1 − 1/p) next to the speedup Amdahl predicts (`amdahl` in the answer; the same fit as a scaling study, [studies.md](studies.md)). Each compared experiment also carries its own `karpFlatt`. |
+| **Every run** | Each completed run's time as a point per experiment (`runs[].executionMs` and `wallTimeMs`), so outliers and spread are visible, and whether all runs produced the identical verified result. |
+| **Throughput** | Core's estimated operations per second of execution time, median per experiment (`throughput`). |
+| **GPU time breakdown** | For GPU experiments: copying the inputs to GPU memory, the kernels, copying the result back, and the share of the time spent copying (`gpu`; [gpu-cuda.md](gpu-cuda.md)). |
+
+**Overview** (`GET /api/v1/analysis/overview`, the top of the page without a selection): for every workload the user
+has measured (algorithm, version and size), the fastest median Core execution time of each mode, the fastest mode,
+its speedup over the sequential run and the experiments behind those times, which open as a comparison.

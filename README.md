@@ -31,15 +31,17 @@ nothing has to be installed. The window shows the address and the password for t
 
 ## What it does
 
-- Run a task from Core's catalog (matrix operations, numerical methods, data processing, image processing) with
+- Run a task from Core's catalog (matrix operations, numerical methods, data processing, image processing,
+  scientific simulations: heat diffusion and N-body gravity) or from an algorithm plug-in, with
   generated, pasted or uploaded data, including pictures, sequentially, on threads, on worker machines or on an
   NVIDIA GPU through CUDA; Core validates it first and verifies every result, GPU results included, on the CPU.
   Image results are shown as pictures and downloaded as PNG.
 - See the advisor's recommendation for the task with its reasons and the basis of every estimate, and record why
   when you choose otherwise.
 - Watch runs live (partitions, attempts, workers, events), read verified results and every measurement.
-- Compare experiments: speedup, efficiency, variation, time breakdown, with the caveats that apply; run benchmark
-  batches one experiment after another.
+- Compare experiments: speedup, efficiency, Amdahl's law and the Karp–Flatt metric, throughput, every run's time,
+  the GPU's transfer and kernel time, and an overview of the fastest strategy for every workload, with the caveats
+  that apply; run benchmark batches one experiment after another.
 - Compare strategies automatically: a **strategy comparison** runs several algorithms sequentially, in parallel,
   on the workers and on the GPU, and reports each one's speedups, the fastest strategy and a ranking across them.
 - Run on a Google Colab GPU: [colab/DistriCompute_GPU_Colab.ipynb](colab/DistriCompute_GPU_Colab.ipynb) builds the
@@ -112,6 +114,7 @@ checks the Docker Compose deployment. [docs/testing.md](docs/testing.md) describ
 | [docs/analysis.md](docs/analysis.md) | Comparison: basis, baseline, speedup, efficiency, breakdown, compatibility checks |
 | [docs/studies.md](docs/studies.md) | Strategy, scaling and complexity studies: how they run, the analysis, findings, API, an example |
 | [docs/gpu-cuda.md](docs/gpu-cuda.md) | GPU execution with CUDA: how it works, exactness, measurements, Google Colab |
+| [docs/plugins.md](docs/plugins.md) | Adding algorithms as plug-ins; the example `plugins/collatz` |
 | [docs/reports.md](docs/reports.md) | Experiment, comparison and study reports, history export: contents and formats |
 | [docs/fault-lab.md](docs/fault-lab.md) | Fault lab: isolation, scenarios, outcome, measured behaviour |
 | [docs/batches-and-templates.md](docs/batches-and-templates.md) | Templates and batches run in order |

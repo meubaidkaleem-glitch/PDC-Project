@@ -69,6 +69,13 @@
         </exclusion>
       </exclusions>
     </dependency>
+    <!-- Example algorithm plug-in (docs/plugins.md): on the class path, so Core lists it under custom algorithms. -->
+    <dependency>
+      <groupId>org.districompute</groupId>
+      <artifactId>districompute-plugin-collatz</artifactId>
+      <version>${districompute.version}</version>
+      <scope>runtime</scope>
+    </dependency>
 
     <!-- Spring Boot -->
     <dependency>
