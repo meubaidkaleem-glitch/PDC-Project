@@ -10,6 +10,10 @@ import java.util.List;
 import java.util.Locale;
 import org.districompute.app.study.ScalingFit;
 import org.districompute.app.study.StudyViews.AlgorithmGrowth;
+import org.districompute.app.study.StudyViews.AlgorithmStrategy;
+import org.districompute.app.study.StudyViews.ModeRanking;
+import org.districompute.app.study.StudyViews.ModeResult;
+import org.districompute.app.study.StudyViews.StrategyView;
 import org.districompute.app.study.StudyViews.Finding;
 import org.districompute.app.study.StudyViews.FitView;
 import org.districompute.app.study.StudyViews.PointResult;
@@ -37,16 +41,21 @@ final class StudyReports {
         CsvTable csv = new CsvTable(List.of("study_id", "study_kind", "position", "label", "algorithm", "mode",
                 "level", "size", "experiment_id", "status", "completed_runs", "repetitions", "time_ms",
                 "median_time_ms", "time_cv",
-                "memory_bytes", "memory_cv", "speedup", "efficiency", "karp_flatt", "amdahl_speedup"));
+                "memory_bytes", "memory_cv", "speedup", "efficiency", "karp_flatt", "amdahl_speedup",
+                "gpu_transfer_share"));
         ScalingFit.Result fit = study.scaling() == null ? null : study.scaling().fit();
         for (PointResult p : study.points()) {
             ScalingFit.Point s = fit == null || p.level() == null ? null : fit.points().stream()
                     .filter(q -> q.p() == p.level()).findFirst().orElse(null);
+            ModeResult m = study.strategy() == null ? null : study.strategy().algorithms().stream()
+                    .filter(a -> a.algorithm().equals(p.algorithm())).flatMap(a -> a.modes().stream())
+                    .filter(r -> r.mode().equals(p.mode())).findFirst().orElse(null);
             csv.row(Arrays.asList(study.id(), study.kind(), p.position(), p.label(), p.algorithm(), p.mode(),
                     p.level(), p.size(), p.experimentId(), p.status(), p.completedRuns(), p.repetitions(), p.timeMs(),
-                    p.medianTimeMs(), p.timeCv(), p.memoryBytes(), p.memoryCv(), s == null ? null : s.speedup(),
-                    s == null ? null : s.efficiency(), s == null ? null : s.karpFlatt(),
-                    s == null ? null : s.amdahlSpeedup()));
+                    p.medianTimeMs(), p.timeCv(), p.memoryBytes(), p.memoryCv(),
+                    s != null ? s.speedup() : m == null ? null : m.speedup(),
+                    s != null ? s.efficiency() : m == null ? null : m.efficiency(), s == null ? null : s.karpFlatt(),
+                    s == null ? null : s.amdahlSpeedup(), m == null ? null : m.transferShare()));
         }
         return csv.bytes();
     }
@@ -62,11 +71,14 @@ final class StudyReports {
      */
     static byte[] pdf(StudyView study, String footer, Calendar created, Instant now) {
         boolean scaling = study.scaling() != null;
+        boolean strategy = study.strategy() != null;
         String subject = scaling ? study.points().get(0).algorithm() + ", " + study.scaling().unit()
+                : strategy ? String.join(", ", study.strategy().algorithms().stream()
+                        .map(AlgorithmStrategy::algorithm).toList())
                 : String.join(", ", study.complexity().algorithms().stream().map(AlgorithmGrowth::algorithm)
                         .toList());
         PdfReport pdf = new PdfReport(plain("Study report: " + study.name()), plain((scaling ? "Scaling study of "
-                : "Complexity study of ") + subject), footer, created);
+                : strategy ? "Strategy comparison of " : "Complexity study of ") + subject), footer, created);
         pdf.keyValues(List.of(kv("Study", study.id()), kv("Owner", study.owner()),
                 kv("Created", READABLE.format(study.createdAt())), kv("Status", study.status() + (study.complete()
                         ? "" : " (the analysis is provisional)")),
@@ -87,6 +99,8 @@ final class StudyReports {
         }
         if (scaling) {
             scalingSections(pdf, study.scaling(), study.points());
+        } else if (strategy) {
+            strategySections(pdf, study.strategy());
         } else {
             complexitySections(pdf, study);
         }
@@ -99,8 +113,68 @@ final class StudyReports {
         pdf.table(new String[] {"#", "Point", "Status", "Runs", "Experiment"}, new float[] {4, 30, 12, 7, 47},
                 rows, false, false, false, false, true);
         pdf.heading("Method");
-        method(pdf, scaling);
+        method(pdf, scaling, strategy);
+        if (strategy) {
+            pdf.paragraph("A strategy comparison runs every algorithm with the same parameters in each execution "
+                    + "mode: sequentially on one core (the baseline), on all the server's threads, on the connected "
+                    + "workers and on the GPU. Speedup = sequential time / time in the mode. For GPU runs the time "
+                    + "includes copying the inputs to the GPU and the result back; the share of that copying is "
+                    + "reported separately. Every result, GPU results included, is verified by Core on the CPU.");
+        }
         return pdf.finish();
+    }
+
+    private static void strategySections(PdfReport pdf, StrategyView s) {
+        pdf.heading("Execution modes compared");
+        List<String> modes = s.modes();
+        List<String> headers = new ArrayList<>(List.of("Algorithm"));
+        modes.forEach(m -> headers.add(plain(StudyServiceNames.label(m))));
+        headers.add("Fastest");
+        float[] widths = new float[headers.size()];
+        widths[0] = 24;
+        for (int i = 1; i < widths.length; i++) {
+            widths[i] = 76f / (widths.length - 1);
+        }
+        List<String[]> rows = new ArrayList<>();
+        for (AlgorithmStrategy a : s.algorithms()) {
+            String[] row = new String[headers.size()];
+            row[0] = plain(a.displayName());
+            for (int i = 0; i < modes.size(); i++) {
+                String mode = modes.get(i);
+                ModeResult r = a.modes().stream().filter(x -> x.mode().equals(mode)).findFirst().orElse(null);
+                row[i + 1] = r == null ? "not run" : r.timeMs() == null ? r.status().toLowerCase(Locale.ROOT)
+                        : millis(r.timeMs()) + (r.speedup() == null ? ""
+                                : String.format(Locale.ROOT, " (%.2fx)", r.speedup()));
+            }
+            row[row.length - 1] = a.fastest() == null ? "-" : plain(StudyServiceNames.label(a.fastest()));
+            rows.add(row);
+        }
+        pdf.table(headers.toArray(String[]::new), widths, rows);
+        pdf.paragraph("Each cell: the fastest measured run and, in brackets, the speedup over the sequential run.");
+        List<ModeRanking> ranked = s.ranking().stream().filter(r -> r.meanSpeedup() != null).toList();
+        if (!ranked.isEmpty()) {
+            pdf.barChart("Mean speedup over sequential (geometric mean across algorithms)",
+                    ranked.stream().map(r -> plain(r.label())).toList(),
+                    ranked.stream().map(ModeRanking::meanSpeedup).toList(),
+                    v -> String.format(Locale.ROOT, "%.2fx", v), 1.0);
+        }
+        if (!s.skipped().isEmpty()) {
+            pdf.heading("Not run here");
+            s.skipped().forEach(line -> pdf.bullet(plain(line)));
+        }
+    }
+
+    /** Mode names as the strategy study shows them. */
+    private static final class StudyServiceNames {
+        static String label(String mode) {
+            return switch (mode) {
+                case "SEQUENTIAL_CPU" -> "Sequential CPU";
+                case "MULTITHREADED_CPU" -> "Parallel CPU";
+                case "DISTRIBUTED_CPU" -> "Distributed";
+                case "GPU" -> "GPU";
+                default -> mode;
+            };
+        }
     }
 
     private static void scalingSections(PdfReport pdf, ScalingView s, List<PointResult> points) {
@@ -248,7 +322,7 @@ final class StudyReports {
             "Fits as well as the best"}, new float[] {28, 26, 20, 26}, rows);
     }
 
-    private static void method(PdfReport pdf, boolean scaling) {
+    private static void method(PdfReport pdf, boolean scaling, boolean strategy) {
         pdf.paragraph("Every point is an ordinary experiment of the study's batch, run one after another so that "
                 + "they do not compete for the machine. Its first run warms up the JVM (class loading, just-in-time "
                 + "compilation) and is not analysed. Of the following runs, the fastest is analysed: interference "
@@ -262,7 +336,7 @@ final class StudyReports {
                     + "measurements imply at each p: constant under Amdahl's law, rising when overhead grows with p. "
                     + "Amdahl's law S(p) = 1 / (f + (1 - f) / p) is fitted by least squares on 1/S, which is linear "
                     + "in 1/p; 1/f bounds the speedup. Neither model applies to superlinear speedups.");
-        } else {
+        } else if (!strategy) {
             pdf.paragraph("Each of Core's growth classes g(n) is fitted to the times as c * g(n) by least squares on "
                     + "the relative error, so small and large sizes weigh alike. Classes whose error is within 1.25 "
                     + "times the best error plus the larger of 3% and the spread of repeated runs fit as well as the "

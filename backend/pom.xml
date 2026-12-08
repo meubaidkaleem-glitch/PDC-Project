@@ -56,6 +56,19 @@
       <artifactId>districompute-distributed</artifactId>
       <version>${districompute.version}</version>
     </dependency>
+    <!-- CUDA GPU backend (docs/gpu-cuda.md), found by Core through ServiceLoader. It needs Java 22+ and an NVIDIA
+         GPU at run time; otherwise GPU mode is reported as unavailable with the reason. -->
+    <dependency>
+      <groupId>org.districompute</groupId>
+      <artifactId>districompute-gpu-cuda</artifactId>
+      <version>${districompute.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>org.slf4j</groupId>
+          <artifactId>slf4j-simple</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
 
     <!-- Spring Boot -->
     <dependency>
@@ -178,6 +191,19 @@
         <configuration>
           <excludedGroups>${test.excludedGroups}</excludedGroups>
           <trimStackTrace>false</trimStackTrace>
+        </configuration>
+      </plugin>
+      <plugin>
+        <!-- Lets the CUDA backend call the GPU driver through the FFM API under java -jar (Java 22+); ignored by
+             older runtimes. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+            </manifestEntries>
+          </archive>
         </configuration>
       </plugin>
       <plugin>

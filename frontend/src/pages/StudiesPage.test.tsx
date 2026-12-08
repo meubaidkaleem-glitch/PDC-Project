@@ -7,6 +7,7 @@ import experiment from '../test/fixtures/experiment.json';
 import studies from '../test/fixtures/studies.json';
 import complexity from '../test/fixtures/study-complexity.json';
 import scaling from '../test/fixtures/study-scaling.json';
+import strategy from '../test/fixtures/study-strategy.json';
 import { fakeBackend } from '../test/server';
 import type { Route } from '../test/server';
 import { renderApp } from '../test/render';
@@ -28,6 +29,7 @@ function backend(routes: Record<string, Route> = {}) {
     'GET /api/v1/studies': studies,
     [`GET /api/v1/studies/${scaling.id}`]: scaling,
     [`GET /api/v1/studies/${complexity.id}`]: complexity,
+    [`GET /api/v1/studies/${strategy.id}`]: strategy,
     [`GET /api/v1/experiments/${experiment.summary.id}`]: experiment,
     [`GET /api/v1/experiments/${experiment.summary.id}/task`]: task,
     ...routes,
@@ -111,5 +113,26 @@ describe('StudiesPage', () => {
     await userEvent.click(screen.getByLabelText(/Also run it sequentially/));
     await userEvent.click(screen.getByRole('button', { name: /Start the scaling study/ }));
     expect(await screen.findAllByText('A speedup needs at least two measurements: add a level or the sequential baseline')).not.toHaveLength(0);
+  });
+
+  it('compares algorithms sequentially, in parallel and on the GPU, and says when there is no GPU', async () => {
+    const { requests } = backend({ 'POST /api/v1/studies': { status: 202, body: strategy } });
+    renderApp('/studies?kind=STRATEGY');
+    expect(await screen.findByRole('tab', { name: /Strategies/, selected: true })).toBeInTheDocument();
+    // The fixture's server has no GPU: the mode is offered, marked unavailable, and the form says what happens.
+    expect(await screen.findByRole('checkbox', { name: /GPU \(CUDA\)/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /GPU \(CUDA\)/ }).parentElement).toHaveTextContent('not available here');
+    expect(screen.queryByRole('button', { name: /Start the comparison/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /matrix\.multiply/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /numeric\.monte-carlo/ }));
+    expect(screen.getByText(/No GPU is available on this server/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Start the comparison/ }));
+    expect(await screen.findByRole('heading', { name: strategy.name })).toBeInTheDocument();
+    expect(posted(requests)).toMatchObject({
+      kind: 'STRATEGY', algorithms: ['matrix.multiply', 'numeric.monte-carlo'],
+      modes: ['MULTITHREADED_CPU', 'DISTRIBUTED_CPU', 'GPU'], repetitions: 3,
+    });
+    expect(Object.keys(posted(requests).parameters!)).toEqual(['matrix.multiply', 'numeric.monte-carlo']);
   });
 });

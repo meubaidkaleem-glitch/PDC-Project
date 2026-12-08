@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.StreamSupport;
 import javax.imageio.ImageIO;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -781,6 +782,77 @@ abstract class ApplicationIntegrationTest {
         Response insertion = alice.post("/api/v1/studies", Map.of("name", "x", "kind", "SCALING",
                 "task", draft("sort.insertion", Map.of("size", 1000), "MULTITHREADED_CPU")));
         assertEquals(400, insertion.status(), "sort.insertion cannot run on threads: " + insertion.body());
+    }
+
+    @Test
+    void strategyStudiesCompareEveryAlgorithmInEveryMode() throws IOException {
+        Response created = alice.post("/api/v1/studies", Map.of("name", "Strategies", "kind", "STRATEGY",
+                "algorithms", List.of("matrix.multiply", "numeric.monte-carlo", "sort.insertion"),
+                "parameters", Map.of("matrix.multiply", Map.of("rowsA", 128, "colsA", 128, "colsB", 128),
+                        "numeric.monte-carlo", Map.of("samples", 2_000_000), "sort.insertion", Map.of("size", 2000)),
+                "repetitions", 1));
+        assertEquals(202, created.status(), created.body());
+        boolean gpu = false;
+        for (JsonNode mode : alice.get("/api/v1/algorithms/matrix.multiply").json().path("modes")) {
+            gpu |= "GPU".equals(mode.path("mode").stringValue()) && mode.path("executable").asBoolean();
+        }
+        List<String> planned = new ArrayList<>();
+        created.json().path("points").forEach(p -> planned.add(p.path("algorithm").stringValue() + " "
+                + p.path("mode").stringValue()));
+        List<String> expected = new ArrayList<>();
+        for (String algorithm : List.of("matrix.multiply", "numeric.monte-carlo")) {
+            expected.addAll(List.of(algorithm + " SEQUENTIAL_CPU", algorithm + " MULTITHREADED_CPU",
+                    algorithm + " DISTRIBUTED_CPU"));
+            if (gpu) {
+                expected.add(algorithm + " GPU");
+            }
+        }
+        expected.add("sort.insertion SEQUENTIAL_CPU");
+        assertEquals(expected, planned, "every algorithm in every mode it can run here, sequential first");
+
+        JsonNode study = awaitStudy(alice, created.json().path("id").stringValue());
+        assertEquals("COMPLETED", study.path("status").stringValue(), study.toString());
+        JsonNode strategy = study.path("strategy");
+        assertEquals(List.of("SEQUENTIAL_CPU", "MULTITHREADED_CPU", "DISTRIBUTED_CPU", "GPU"),
+                StreamSupport.stream(strategy.path("modes").spliterator(), false).map(JsonNode::stringValue).toList());
+        JsonNode matrix = strategy.path("algorithms").get(0);
+        assertEquals("matrix.multiply", matrix.path("algorithm").stringValue());
+        assertTrue(matrix.path("sequentialMs").asDouble() > 0, matrix.toString());
+        assertEquals(gpu ? 4 : 3, matrix.path("modes").size(), matrix.toString());
+        matrix.path("modes").forEach(m -> assertTrue(m.path("speedup").asDouble() > 0, m.toString()));
+        assertEquals(1.0, matrix.path("modes").get(0).path("speedup").asDouble(), 1e-9);
+        assertTrue(matrix.path("modes").get(1).path("efficiency").isNumber(), "threads report efficiency");
+        assertTrue(matrix.path("fastest").isString(), matrix.toString());
+        assertEquals(3, strategy.path("ranking").size() + (gpu ? -1 : 0), strategy.toString());
+        String skipped = strategy.path("skipped").toString();
+        assertTrue(skipped.contains("Insertion sort, parallel CPU: Core does not implement"), skipped);
+        assertEquals(!gpu, skipped.contains("Matrix multiplication (cache-blocked), GPU:"), skipped);
+        assertTrue(study.toString().contains("\"title\":\"Overall\""), study.toString());
+
+        String id = study.path("id").stringValue();
+        try (PDDocument document = Loader.loadPDF(alice.bytes("/api/v1/studies/" + id + "/report?format=pdf"))) {
+            String text = new PDFTextStripper().getText(document);
+            for (String part : List.of("Strategy comparison of matrix.multiply", "Execution modes compared",
+                    "Mean speedup over sequential", "Not run here")) {
+                assertTrue(text.contains(part), part + " missing from the study report: " + text);
+            }
+        }
+        String csv = alice.get("/api/v1/studies/" + id + "/report?format=csv").body();
+        assertTrue(csv.lines().findFirst().orElseThrow().endsWith("gpu_transfer_share"), csv);
+
+        Response none = alice.post("/api/v1/studies", Map.of("name", "x", "kind", "STRATEGY"));
+        assertEquals(400, none.status());
+        Response hybrid = alice.post("/api/v1/studies", Map.of("name", "x", "kind", "STRATEGY",
+                "algorithms", List.of("matrix.multiply"), "modes", List.of("HYBRID")));
+        assertTrue(hybrid.status() == 400 && hybrid.body().contains("UNKNOWN_MODE"), hybrid.body());
+        Response nothing = alice.post("/api/v1/studies", Map.of("name", "x", "kind", "STRATEGY",
+                "algorithms", List.of("sort.insertion"), "modes", List.of("MULTITHREADED_CPU")));
+        assertTrue(nothing.status() == 400 && nothing.body().contains("NOTHING_TO_COMPARE"), nothing.body());
+        Response invalid = alice.post("/api/v1/studies", Map.of("name", "x", "kind", "STRATEGY",
+                "algorithms", List.of("matrix.multiply"), "parameters", Map.of("matrix.multiply",
+                        Map.of("rowsA", -1))));
+        assertTrue(invalid.status() == 400 && invalid.body().contains("parameters.matrix.multiply.rowsA"),
+                invalid.body());
     }
 
     private static JsonNode awaitStudy(ApiClient client, String id) {

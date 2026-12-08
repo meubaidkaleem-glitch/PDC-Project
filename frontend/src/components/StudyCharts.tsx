@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { AlgorithmGrowth, ScalingAnalysis, StudyPointResult } from '../api/types';
+import type { AlgorithmGrowth, ScalingAnalysis, StrategyAnalysis, StudyPointResult } from '../api/types';
 import { formatBytes, formatDuration } from '../lib/format';
 import { compact, growthRows, logTicks } from '../lib/studies';
 
@@ -111,6 +111,54 @@ export function GrowthChart({ algorithms, points, quantity }:
               dot={{ r: 4, strokeWidth: 2, stroke: 'var(--chart-surface)', fill: seriesColor(i) }} isAnimationActive={false} />
           ))}
         </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Colour of an execution mode in strategy charts, the same on every page. */
+export const MODE_COLORS: Record<string, string> = {
+  SEQUENTIAL_CPU: 'var(--series-7)',
+  MULTITHREADED_CPU: 'var(--series-1)',
+  DISTRIBUTED_CPU: 'var(--series-2)',
+  GPU: 'var(--series-3)',
+};
+
+/**
+ * Speedup over the sequential run of every algorithm in every compared mode, grouped by algorithm, with the
+ * sequential run as the reference line at 1×. Large spreads (a GPU 100× faster next to threads 4× faster) use a
+ * logarithmic axis so that every bar stays readable.
+ */
+export function StrategySpeedupChart({ strategy }: { strategy: StrategyAnalysis }) {
+  const modes = strategy.modes.filter((m) => m !== 'SEQUENTIAL_CPU');
+  const labels = Object.fromEntries(strategy.ranking.map((r) => [r.mode, r.label]));
+  const rows = strategy.algorithms.map((a) => {
+    const row: Record<string, string | number | null> = { name: a.displayName };
+    for (const m of modes) row[m] = a.modes.find((r) => r.mode === m)?.speedup ?? null;
+    return row;
+  });
+  const values = rows.flatMap((r) => modes.map((m) => r[m])).filter((v): v is number => typeof v === 'number' && v > 0);
+  if (values.length === 0) return null;
+  const min = Math.min(1, ...values);
+  const max = Math.max(1, ...values);
+  const log = max / min >= 20;
+  const summary = strategy.algorithms.map((a) => `${a.displayName}: ${a.modes.filter((r) => r.speedup !== null && r.mode !== 'SEQUENTIAL_CPU')
+    .map((r) => `${r.label} ${r.speedup!.toFixed(2)}×`).join(', ')}`).join('; ');
+  return (
+    <div className="h-80" role="img" aria-label={`Speedup over sequential: ${summary}`}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={rows} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
+          <XAxis dataKey="name" tick={AXIS} interval={0} height={40} />
+          <YAxis tick={AXIS} width={52} scale={log ? 'log' : 'linear'} domain={log ? [min / 1.5, max * 1.5] : [0, 'auto']}
+            allowDataOverflow tickFormatter={(v: number) => `${compact(v)}×`} />
+          <Tooltip formatter={(v, name) => [v === null || v === undefined ? 'not run' : `${Number(v).toFixed(2)}×`, String(name)]} />
+          <Legend verticalAlign="top" height={28} wrapperStyle={{ fontSize: 12 }} formatter={legendText} />
+          <ReferenceLine y={1} stroke="var(--chart-ink)" strokeDasharray="4 4" label={{ value: 'sequential', position: 'insideTopLeft', fill: 'var(--chart-ink)', fontSize: 11 }} />
+          {modes.map((m) => (
+            <Bar key={m} dataKey={m} name={labels[m] ?? m} fill={MODE_COLORS[m] ?? 'var(--series-4)'} isAnimationActive={false} />
+          ))}
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );

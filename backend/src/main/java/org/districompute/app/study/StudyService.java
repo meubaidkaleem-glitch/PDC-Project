@@ -40,6 +40,10 @@ import org.districompute.app.persistence.StudyRepository;
 import org.districompute.app.security.AuditService;
 import org.districompute.app.security.CurrentUser;
 import org.districompute.app.study.StudyViews.AlgorithmGrowth;
+import org.districompute.app.study.StudyViews.AlgorithmStrategy;
+import org.districompute.app.study.StudyViews.ModeRanking;
+import org.districompute.app.study.StudyViews.ModeResult;
+import org.districompute.app.study.StudyViews.StrategyView;
 import org.districompute.app.study.StudyViews.ComplexityView;
 import org.districompute.app.study.StudyViews.CreateStudy;
 import org.districompute.app.study.StudyViews.Finding;
@@ -96,6 +100,9 @@ public class StudyService {
     private static final String SEQUENTIAL = "SEQUENTIAL_CPU";
     private static final String THREADS = "MULTITHREADED_CPU";
     private static final String WORKERS = "DISTRIBUTED_CPU";
+    private static final String GPU = "GPU";
+    /** Modes a strategy study compares, in the order they run and are shown. */
+    static final List<String> STRATEGY_MODES = List.of(SEQUENTIAL, THREADS, WORKERS, GPU);
     private static final String TIME = "execution_time";
     private static final String MEMORY = "allocated_memory";
 
@@ -149,8 +156,11 @@ public class StudyService {
         AppUser owner = currentUser.require();
         boolean admin = currentUser.isAdmin();
         int repetitions = request.repetitions() == null ? DEFAULT_REPETITIONS : request.repetitions();
-        Planned planned = request.kind() == StudyKind.SCALING ? planScaling(request, repetitions, owner, admin)
-                : planComplexity(request, repetitions);
+        Planned planned = switch (request.kind()) {
+            case SCALING -> planScaling(request, repetitions, owner, admin);
+            case COMPLEXITY -> planComplexity(request, repetitions);
+            case STRATEGY -> planStrategy(request, repetitions, owner, admin);
+        };
         String name = request.name().strip();
         Study study = tx.execute(status -> {
             BatchView batch = batches.create(new CreateBatch(name, planned.items()), owner, admin);
@@ -271,7 +281,7 @@ public class StudyService {
         }
         return new Planned(items, new StudyDefinition(StudyKind.SCALING, repetitions, WARM_UP_RUNS, task, levels,
                 sequential,
-                null, null, null, Runtime.getRuntime().availableProcessors(), points));
+                null, null, null, Runtime.getRuntime().availableProcessors(), points, null, null));
     }
 
     private int eligibleWorkers(TaskDraft task, AppUser owner, boolean admin) {
@@ -362,7 +372,132 @@ public class StudyService {
         }
         return new Planned(items, new StudyDefinition(StudyKind.COMPLEXITY, repetitions, WARM_UP_RUNS, null, null,
                 false,
-                List.copyOf(sizes.keySet()), sizes, parameters, Runtime.getRuntime().availableProcessors(), points));
+                List.copyOf(sizes.keySet()), sizes, parameters, Runtime.getRuntime().availableProcessors(), points,
+                null, null));
+    }
+
+    /**
+     * Every chosen algorithm in every chosen mode: sequentially (the baseline), on all the server's threads, on the
+     * connected workers and on the GPU. Pairs that cannot run here (no worker, no GPU backend, a mode Core does not
+     * implement for the algorithm) are left out and listed with the reason; the rest is validated as a whole.
+     */
+    private Planned planStrategy(CreateStudy request, int repetitions, AppUser owner, boolean admin) {
+        List<String> algorithms = request.algorithms() == null ? List.of()
+                : request.algorithms().stream().map(String::strip).distinct().toList();
+        if (algorithms.isEmpty()) {
+            throw invalid("algorithms", "REQUIRED", "Choose at least one algorithm");
+        }
+        List<String> modes = new ArrayList<>(List.of(SEQUENTIAL));
+        List<String> requested = request.modes() == null || request.modes().isEmpty() ? STRATEGY_MODES
+                : request.modes().stream().map(String::strip).toList();
+        for (String mode : requested) {
+            if (!STRATEGY_MODES.contains(mode)) {
+                throw invalid("modes", "UNKNOWN_MODE", mode + " cannot be compared; choose from " + STRATEGY_MODES);
+            }
+            if (!modes.contains(mode)) {
+                modes.add(mode);
+            }
+        }
+        modes.sort(Comparator.comparingInt(STRATEGY_MODES::indexOf));
+        if (modes.size() < 2) {
+            throw invalid("modes", "TOO_FEW", "Choose at least one mode to compare with the sequential baseline");
+        }
+        int threads = request.threads() == null ? tasks.maxThreads() : request.threads();
+        if (threads > tasks.maxThreads()) {
+            throw invalid("threads", "TOO_MANY", "At most " + tasks.maxThreads() + " threads are allowed on this "
+                    + "server");
+        }
+        List<FieldViolation> violations = new ArrayList<>();
+        List<String> skipped = new ArrayList<>();
+        List<BatchItem> items = new ArrayList<>();
+        List<StudyPoint> points = new ArrayList<>();
+        Map<String, Map<String, Object>> parameters = new LinkedHashMap<>();
+        for (String algorithm : algorithms) {
+            AlgorithmInfo info = catalog.find(algorithm).orElse(null);
+            if (info == null) {
+                violations.add(new FieldViolation("algorithms[" + algorithm + "]", "UNKNOWN_ALGORITHM",
+                        "No algorithm '" + algorithm + "' is registered in DistriCompute-Core"));
+                continue;
+            }
+            Map<String, Object> values = request.parameters() == null || request.parameters().get(algorithm) == null
+                    ? Map.of() : request.parameters().get(algorithm);
+            parameters.put(algorithm, values);
+            String name = info.descriptor().displayName();
+            for (String mode : modes) {
+                String unavailable = unavailable(info, mode, values, owner, admin);
+                if (unavailable != null) {
+                    skipped.add(name + ", " + modeName(mode) + ": " + unavailable);
+                    continue;
+                }
+                boolean parallel = THREADS.equals(mode);
+                TaskDraft draft = new TaskDraft(algorithm, values, Map.of(), settings(ExecutionSettings.of(mode), mode,
+                        parallel ? threads : null, null, repetitions + WARM_UP_RUNS));
+                try {
+                    tasks.prepare(draft, owner, admin);
+                } catch (ApiException e) {
+                    if (e.violations().isEmpty()) {
+                        violations.add(new FieldViolation("parameters." + algorithm, e.code(), e.getMessage()));
+                    }
+                    e.violations().forEach(v -> violations.add(new FieldViolation("parameters." + algorithm + "."
+                            + v.field().replaceFirst("^parameters\\.", ""), v.code(), v.message())));
+                    break;
+                }
+                String label = name + ", " + modeName(mode) + (parallel ? " (" + threads + " threads)" : "");
+                items.add(new BatchItem(label, "Strategy comparison: " + algorithm + " " + modeName(mode), draft,
+                        null));
+                points.add(new StudyPoint(items.size(), label, algorithm, mode, parallel ? threads : null, null));
+            }
+        }
+        if (!violations.isEmpty()) {
+            throw ApiException.invalid("The study is invalid; nothing was submitted", violations);
+        }
+        if (items.size() > limits.maxBatchSize()) {
+            throw invalid("algorithms", "STUDY_TOO_LARGE", "The study needs " + items.size() + " experiments; at most "
+                    + limits.maxBatchSize() + " can run as one batch");
+        }
+        if (points.stream().noneMatch(p -> !SEQUENTIAL.equals(p.mode()))) {
+            throw invalid("modes", "NOTHING_TO_COMPARE", "None of the chosen modes can run these algorithms here: "
+                    + String.join("; ", skipped));
+        }
+        return new Planned(items, new StudyDefinition(StudyKind.STRATEGY, repetitions, WARM_UP_RUNS, null, null, true,
+                algorithms, null, parameters, Runtime.getRuntime().availableProcessors(), points, List.copyOf(modes),
+                List.copyOf(skipped)));
+    }
+
+    /** Why an algorithm cannot run in a mode here, or {@code null} if it can. */
+    private String unavailable(AlgorithmInfo info, String mode, Map<String, Object> values, AppUser owner,
+            boolean admin) {
+        org.districompute.core.execution.ExecutionMode m = org.districompute.core.execution.ExecutionMode.valueOf(mode);
+        if (m == org.districompute.core.execution.ExecutionMode.GPU && !info.capabilities().supports(m)) {
+            return catalog.gpuAvailable() ? "the GPU backend does not implement this algorithm"
+                    : catalog.gpuSummary();
+        }
+        if (!info.capabilities().supports(m)) {
+            return "Core does not implement this mode for the algorithm";
+        }
+        if (WORKERS.equals(mode)) {
+            try {
+                TaskDraft probe = new TaskDraft(info.descriptor().id().value(), values, Map.of(),
+                        ExecutionSettings.of(WORKERS));
+                if (eligibleWorkers(probe, owner, admin) == 0) {
+                    return "no connected worker can run it";
+                }
+            } catch (RuntimeException e) {
+                return null; // invalid parameters are reported by the validation of the sequential run
+            }
+        }
+        return null;
+    }
+
+    /** Readable name of a mode in labels and findings. */
+    static String modeName(String mode) {
+        return switch (mode) {
+            case SEQUENTIAL -> "sequential CPU";
+            case THREADS -> "parallel CPU";
+            case WORKERS -> "distributed workers";
+            case GPU -> "GPU";
+            default -> mode;
+        };
     }
 
     private static ExecutionSettings settings(ExecutionSettings base, String mode, Integer threads,
@@ -444,8 +579,25 @@ public class StudyService {
         }
         ScalingView scaling = null;
         ComplexityView complexity = null;
+        StrategyView strategy = null;
         if (definition.kind() == StudyKind.SCALING) {
             scaling = scaling(definition, points, findings);
+        } else if (definition.kind() == StudyKind.STRATEGY) {
+            Map<Integer, Double> transfer = new TreeMap<>();
+            for (StudyPoint p : definition.points()) {
+                Experiment e = byPosition.get(p.position());
+                if (!GPU.equals(p.mode()) || e == null) {
+                    continue;
+                }
+                completed.getOrDefault(e.getId(), List.of()).stream()
+                        .filter(r -> r.getRunIndex() > definition.warmUpRuns())
+                        .map(r -> metricsByRun.getOrDefault(r.getId(), Map.of()))
+                        .filter(m -> m.get(TIME) != null && m.get(TIME) > 0)
+                        .min(Comparator.comparingDouble(m -> m.get(TIME)))
+                        .ifPresent(m -> transfer.put(p.position(), (m.getOrDefault("partitioning_time", 0.0)
+                                + m.getOrDefault("aggregation_time", 0.0)) / m.get(TIME)));
+            }
+            strategy = strategy(definition, points, transfer, findings);
         } else {
             complexity = complexity(definition, points, findings);
         }
@@ -454,7 +606,7 @@ public class StudyService {
                 study.getCreatedAt(), batch == null ? "DELETED" : batch.status(), study.getBatchId(),
                 batch == null ? Map.of() : batch.counts(), definition.repetitions(), definition.warmUpRuns(), complete,
                 coreTime ? AnalysisService.EXECUTION_TIME : AnalysisService.WALL_TIME, points, scaling, complexity,
-                findings, clock.instant());
+                strategy, findings, clock.instant());
     }
 
     private ScalingView scaling(StudyDefinition d, List<PointResult> points, List<Finding> findings) {
@@ -556,6 +708,106 @@ public class StudyService {
                     + "weigh heavily at this size. Use a larger problem for a meaningful study."));
         }
         return new ScalingView(mode, unit, baseline, baselineMs, d.localCores(), fit);
+    }
+
+    private StrategyView strategy(StudyDefinition d, List<PointResult> points, Map<Integer, Double> transfer,
+            List<Finding> findings) {
+        List<String> modes = d.modes() == null ? STRATEGY_MODES : d.modes();
+        List<AlgorithmStrategy> algorithms = new ArrayList<>();
+        Map<String, List<Double>> speedups = new LinkedHashMap<>();
+        Map<String, Integer> wins = new LinkedHashMap<>();
+        modes.forEach(m -> {
+            speedups.put(m, new ArrayList<>());
+            wins.put(m, 0);
+        });
+        for (String algorithm : d.algorithms()) {
+            String name = catalog.find(algorithm).map(i -> i.descriptor().displayName()).orElse(algorithm);
+            List<PointResult> own = points.stream().filter(p -> p.algorithm().equals(algorithm)).toList();
+            Double sequential = own.stream().filter(p -> SEQUENTIAL.equals(p.mode())).map(PointResult::timeMs)
+                    .filter(Objects::nonNull).findFirst().orElse(null);
+            List<ModeResult> results = new ArrayList<>();
+            for (PointResult p : own) {
+                Double speedup = sequential == null || p.timeMs() == null || p.timeMs() <= 0 ? null
+                        : sequential / p.timeMs();
+                Double efficiency = speedup == null || p.level() == null || !THREADS.equals(p.mode()) ? null
+                        : speedup / p.level();
+                results.add(new ModeResult(p.mode(), modeName(p.mode()), p.level(), p.timeMs(), p.medianTimeMs(),
+                        speedup, efficiency, transfer.get(p.position()), p.experimentId(), p.status()));
+                if (speedup != null && speedups.containsKey(p.mode())) {
+                    speedups.get(p.mode()).add(speedup);
+                }
+            }
+            ModeResult fastest = results.stream().filter(r -> r.timeMs() != null)
+                    .min(Comparator.comparingDouble(ModeResult::timeMs)).orElse(null);
+            if (fastest != null) {
+                wins.merge(fastest.mode(), 1, Integer::sum);
+            }
+            algorithms.add(new AlgorithmStrategy(algorithm, name, sequential, results,
+                    fastest == null ? null : fastest.mode(), fastest == null ? null : fastest.speedup()));
+            strategyFindings(name, sequential, results, fastest, findings);
+        }
+        List<ModeRanking> ranking = modes.stream().map(m -> {
+            List<Double> s = speedups.get(m);
+            Double mean = s.isEmpty() ? null : Math.exp(s.stream().mapToDouble(Math::log).average().orElse(0));
+            return new ModeRanking(m, modeName(m), wins.get(m), s.size(), mean);
+        }).sorted(Comparator.comparingInt(ModeRanking::wins).reversed()
+                .thenComparing(r -> r.meanSpeedup() == null ? 0 : -r.meanSpeedup())).toList();
+        List<ModeRanking> measured = ranking.stream().filter(r -> r.measured() > 0).toList();
+        if (!measured.isEmpty() && algorithms.stream().anyMatch(a -> a.fastest() != null)) {
+            findings.add(new Finding("INFO", "Overall", "Fastest strategy per algorithm: " + measured.stream()
+                    .filter(r -> r.wins() > 0).map(r -> r.label() + " for " + r.wins() + " of "
+                            + d.algorithms().size()).collect(Collectors.joining(", ")) + ". Mean speedup over "
+                    + "sequential (geometric): " + measured.stream().filter(r -> !SEQUENTIAL.equals(r.mode()))
+                            .map(r -> String.format(Locale.ROOT, "%s %.2f×", r.label(), r.meanSpeedup()))
+                            .collect(Collectors.joining(", ")) + "."));
+        }
+        List<String> skipped = d.skipped() == null ? List.of() : d.skipped();
+        if (!skipped.isEmpty()) {
+            findings.add(new Finding("NOTE", "Not run here", String.join("; ", skipped) + "."));
+        }
+        findings.add(new Finding("NOTE", "Fair comparison", "Every algorithm ran with the same parameters in every "
+                + "mode, one experiment at a time, so the modes did not compete for the machine. Each result was "
+                + "verified by Core on the CPU, GPU results included."));
+        return new StrategyView(modes, algorithms, ranking, skipped);
+    }
+
+    private static void strategyFindings(String name, Double sequential, List<ModeResult> results, ModeResult fastest,
+            List<Finding> findings) {
+        if (fastest == null || sequential == null) {
+            return;
+        }
+        if (SEQUENTIAL.equals(fastest.mode())) {
+            findings.add(new Finding("WARNING", name + ": sequential is fastest", "No parallel strategy beat the "
+                    + "sequential run (" + Numbers.millis(sequential) + "): the problem is too small for the overhead "
+                    + "of threads, workers or GPU transfers to pay off. Try larger parameters."));
+        } else {
+            findings.add(new Finding("INFO", name + ": " + fastest.label() + " is fastest", String.format(
+                    Locale.ROOT, "%s took %s against %s sequentially, a speedup of %.2f×.", capitalize(fastest
+                            .label()), Numbers.millis(fastest.timeMs()), Numbers.millis(sequential),
+                    fastest.speedup())));
+        }
+        for (ModeResult r : results) {
+            if (r.speedup() != null && r.speedup() < 1 && !SEQUENTIAL.equals(r.mode())) {
+                findings.add(new Finding("NOTE", name + ": " + r.label() + " slower than sequential",
+                        String.format(Locale.ROOT, "%s took %s, %.2f× the sequential time%s.", capitalize(r.label()),
+                                Numbers.millis(r.timeMs()), 1 / r.speedup(), WORKERS.equals(r.mode())
+                                        ? ": sending partitions to workers and collecting results costs more than "
+                                                + "it saves at this size"
+                                        : GPU.equals(r.mode()) ? ": copying the data to the GPU and back costs more "
+                                                + "than the kernel saves" : ": coordinating threads costs more than "
+                                                        + "it saves at this size")));
+            }
+            if (r.transferShare() != null && r.transferShare() > 0.5) {
+                findings.add(new Finding("NOTE", name + ": GPU time is mostly transfers", String.format(Locale.ROOT,
+                        "%.0f%% of the GPU run was copying data between host and GPU memory; the kernel itself "
+                                + "took the rest. Work that does more computation per byte gains more from the GPU.",
+                        100 * r.transferShare())));
+            }
+        }
+    }
+
+    private static String capitalize(String text) {
+        return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
     private ComplexityView complexity(StudyDefinition d, List<PointResult> points, List<Finding> findings) {

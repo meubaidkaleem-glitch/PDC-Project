@@ -32,13 +32,18 @@ nothing has to be installed. The window shows the address and the password for t
 ## What it does
 
 - Run a task from Core's catalog (matrix operations, numerical methods, data processing, image processing) with
-  generated, pasted or uploaded data, including pictures, sequentially, on threads or on worker machines; Core
-  validates it first. Image results are shown as pictures and downloaded as PNG.
+  generated, pasted or uploaded data, including pictures, sequentially, on threads, on worker machines or on an
+  NVIDIA GPU through CUDA; Core validates it first and verifies every result, GPU results included, on the CPU.
+  Image results are shown as pictures and downloaded as PNG.
 - See the advisor's recommendation for the task with its reasons and the basis of every estimate, and record why
   when you choose otherwise.
 - Watch runs live (partitions, attempts, workers, events), read verified results and every measurement.
 - Compare experiments: speedup, efficiency, variation, time breakdown, with the caveats that apply; run benchmark
   batches one experiment after another.
+- Compare strategies automatically: a **strategy comparison** runs several algorithms sequentially, in parallel,
+  on the workers and on the GPU, and reports each one's speedups, the fastest strategy and a ranking across them.
+- Run on a Google Colab GPU: [colab/DistriCompute_GPU_Colab.ipynb](colab/DistriCompute_GPU_Colab.ipynb) builds the
+  project there, benchmarks CPU against GPU and runs a strategy comparison ([docs/gpu-cuda.md](docs/gpu-cuda.md)).
 - Run studies: a **scaling study** measures a task on 1, 2, 4, … threads or workers (speedup, efficiency,
   Karp–Flatt, Amdahl's serial fraction); a **complexity study** measures up to six algorithms at growing sizes and
   checks their time and memory growth against the complexity Core declares. Both explain their findings in words.
@@ -105,7 +110,8 @@ checks the Docker Compose deployment. [docs/testing.md](docs/testing.md) describ
 | [docs/advisor.md](docs/advisor.md) | How execution strategies are assessed, estimate basis and confidence, overrides |
 | [docs/metrics.md](docs/metrics.md) | Every stored metric: name, unit, source, definition |
 | [docs/analysis.md](docs/analysis.md) | Comparison: basis, baseline, speedup, efficiency, breakdown, compatibility checks |
-| [docs/studies.md](docs/studies.md) | Scaling and complexity studies: how they run, the analysis, findings, API, an example |
+| [docs/studies.md](docs/studies.md) | Strategy, scaling and complexity studies: how they run, the analysis, findings, API, an example |
+| [docs/gpu-cuda.md](docs/gpu-cuda.md) | GPU execution with CUDA: how it works, exactness, measurements, Google Colab |
 | [docs/reports.md](docs/reports.md) | Experiment, comparison and study reports, history export: contents and formats |
 | [docs/fault-lab.md](docs/fault-lab.md) | Fault lab: isolation, scenarios, outcome, measured behaviour |
 | [docs/batches-and-templates.md](docs/batches-and-templates.md) | Templates and batches run in order |

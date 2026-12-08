@@ -512,6 +512,7 @@ public class ReportService {
             case "SEQUENTIAL_CPU" -> "Sequential CPU";
             case "MULTITHREADED_CPU" -> "Parallel CPU (threads)";
             case "DISTRIBUTED_CPU" -> "Distributed CPU (workers)";
+            case "GPU" -> "GPU (CUDA)";
             default -> mode;
         };
     }

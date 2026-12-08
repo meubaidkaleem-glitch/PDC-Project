@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import complexity from '../test/fixtures/study-complexity.json';
 import queued from '../test/fixtures/study-scaling-queued.json';
 import scaling from '../test/fixtures/study-scaling.json';
+import strategy from '../test/fixtures/study-strategy.json';
 import { fakeBackend } from '../test/server';
 import { renderApp } from '../test/render';
 
@@ -94,5 +95,29 @@ describe('StudyPage', () => {
     backend({ 'GET /api/v1/studies/missing': { status: 404, body: { code: 'NOT_FOUND', detail: 'Study not found' } } });
     renderApp('/studies/missing');
     expect(await screen.findByText('Study not found')).toBeInTheDocument();
+  });
+
+  it('shows a strategy comparison: every algorithm in every mode, the fastest and the ranking', async () => {
+    backend({ [`GET /api/v1/studies/${strategy.id}`]: strategy });
+    renderApp(`/studies/${strategy.id}`);
+    expect(await screen.findByRole('heading', { name: strategy.name })).toBeInTheDocument();
+    expect(screen.getByText('strategy comparison')).toBeInTheDocument();
+    const stat = (label: string) => screen.getByText(label, { selector: 'p.uppercase' }).parentElement!;
+    expect(stat('Wins most often')).toHaveTextContent('GPUfastest for 2 of 2');
+    expect(stat('Best mean speedup')).toHaveTextContent('50.00×');
+    expect(screen.getByRole('img', { name: /Speedup over sequential: Matrix multiplication \(cache-blocked\): parallel CPU 6\.00×, GPU 25\.00×/ })).toBeInTheDocument();
+
+    const table = within(screen.getByRole('heading', { name: 'Algorithms × strategies' }).closest('section')!);
+    const rows = table.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent));
+    expect(rows[0][2]).toContain('(6.00×)');
+    expect(rows[0][2]).toContain('75% efficiency on 8 threads');
+    expect(rows[0][3]).toContain('(25.00×)');
+    expect(rows[0][3]).toContain('25% host↔GPU copying');
+    expect(rows.map((r) => r[r.length - 1])).toEqual(['GPU', 'GPU']);
+
+    const ranking = within(screen.getByRole('heading', { name: 'Ranking of the strategies' }).closest('section')!);
+    expect(ranking.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0].textContent))
+      .toEqual(['GPU', 'parallel CPU', 'sequential CPU']);
+    expect(ranking.getByText(/Not run on this server: .*no connected worker can run it/)).toBeInTheDocument();
   });
 });

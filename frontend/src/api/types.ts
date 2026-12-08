@@ -594,11 +594,11 @@ export interface Template {
 
 // Scaling and complexity studies (docs/studies.md)
 
-export type StudyKind = 'SCALING' | 'COMPLEXITY';
+export type StudyKind = 'SCALING' | 'COMPLEXITY' | 'STRATEGY';
 export type FindingSeverity = 'INFO' | 'NOTE' | 'WARNING';
 export type GrowthVerdict = 'CONSISTENT' | 'GROWS_FASTER' | 'GROWS_SLOWER' | 'INSUFFICIENT_DATA';
 
-/** A new study: SCALING takes task (and levels), COMPLEXITY takes algorithms (and sizes). */
+/** A new study: SCALING takes task (and levels), COMPLEXITY takes algorithms (and sizes), STRATEGY takes algorithms (and modes). */
 export interface CreateStudy {
   name: string;
   kind: StudyKind;
@@ -609,6 +609,10 @@ export interface CreateStudy {
   sizes?: Record<string, number[]>;
   parameters?: Record<string, Record<string, unknown>>;
   repetitions?: number;
+  /** STRATEGY: modes to compare with the sequential baseline (default: every mode that can run here). */
+  modes?: ExecutionMode[];
+  /** STRATEGY: threads of the parallel CPU runs (default: all the server's processors). */
+  threads?: number;
 }
 
 /** One experiment of a study with its measurements (the fastest measured run is analysed). */
@@ -707,6 +711,45 @@ export interface SizeComparison {
   ratio: number;
 }
 
+/** One execution mode of one algorithm in a strategy comparison. */
+export interface StrategyModeResult {
+  mode: ExecutionMode;
+  label: string;
+  level: number | null;
+  timeMs: number | null;
+  medianTimeMs: number | null;
+  speedup: number | null;
+  efficiency: number | null;
+  /** GPU runs: share of the time spent copying data to and from the GPU. */
+  transferShare: number | null;
+  experimentId: string | null;
+  status: string;
+}
+
+export interface AlgorithmStrategy {
+  algorithm: string;
+  displayName: string;
+  sequentialMs: number | null;
+  modes: StrategyModeResult[];
+  fastest: ExecutionMode | null;
+  bestSpeedup: number | null;
+}
+
+export interface ModeRanking {
+  mode: ExecutionMode;
+  label: string;
+  wins: number;
+  measured: number;
+  meanSpeedup: number | null;
+}
+
+export interface StrategyAnalysis {
+  modes: ExecutionMode[];
+  algorithms: AlgorithmStrategy[];
+  ranking: ModeRanking[];
+  skipped: string[];
+}
+
 export interface StudyView {
   id: string;
   name: string;
@@ -723,6 +766,7 @@ export interface StudyView {
   points: StudyPointResult[];
   scaling: ScalingAnalysis | null;
   complexity: { algorithms: AlgorithmGrowth[]; comparison: SizeComparison[] } | null;
+  strategy: StrategyAnalysis | null;
   findings: Finding[];
   computedAt: string;
 }

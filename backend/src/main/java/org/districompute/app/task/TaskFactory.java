@@ -158,7 +158,7 @@ public class TaskFactory {
         ComputeAlgorithm<?, ?> algorithm = registry.resolve(probe.algorithm());
         Parameters validated;
         try {
-            validated = TaskPreparation.validate(algorithm, probe, mode != ExecutionMode.SEQUENTIAL_CPU);
+            validated = TaskPreparation.validate(algorithm, probe, partitioned(mode));
         } catch (ValidationException e) {
             throw ApiException.invalid("Core rejected the parameters", e.violations().stream()
                     .map(v -> new FieldViolation(v.field(), v.code(), v.message())).toList());
@@ -212,10 +212,17 @@ public class TaskFactory {
         return builder.build();
     }
 
+    /** Whether a mode splits the input into partitions (threads or workers); sequential and GPU runs do not. */
+    private static boolean partitioned(ExecutionMode mode) {
+        return mode == ExecutionMode.MULTITHREADED_CPU || mode == ExecutionMode.DISTRIBUTED_CPU;
+    }
+
     private void checkMode(AlgorithmInfo info, ExecutionMode mode, List<FieldViolation> violations) {
-        if (mode == ExecutionMode.GPU) {
+        if (mode == ExecutionMode.GPU && !info.capabilities().supportedModes().contains(mode)) {
             violations.add(new FieldViolation("execution.mode", "MODE_UNAVAILABLE",
-                    "GPU execution is not available: " + registry.gpuStatus().summary()));
+                    "GPU execution is not available: " + (registry.gpuStatus().available().isEmpty()
+                            ? registry.gpuStatus().summary()
+                            : "the GPU backend does not implement " + info.descriptor().id())));
         } else if (mode == ExecutionMode.HYBRID) {
             violations.add(new FieldViolation("execution.mode", "MODE_UNAVAILABLE",
                     "Hybrid execution is not implemented by the components"));
@@ -240,7 +247,7 @@ public class TaskFactory {
                     + limits.maxRunDuration().toSeconds() + " s"));
         }
         boolean distributed = mode == ExecutionMode.DISTRIBUTED_CPU;
-        boolean partitioned = mode != ExecutionMode.SEQUENTIAL_CPU;
+        boolean partitioned = partitioned(mode);
         return new ExecutionSettings(mode.name(), mode == ExecutionMode.MULTITHREADED_CPU ? s.threads() : null,
                 partitioned ? s.targetPartitions() : null, partitioned ? s.partitionSize() : null,
                 partitioned ? s.blockRows() : null, partitioned ? s.blockCols() : null,

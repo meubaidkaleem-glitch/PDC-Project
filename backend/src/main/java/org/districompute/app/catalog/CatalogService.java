@@ -75,6 +75,24 @@ public class CatalogService {
     }
 
     /**
+     * Whether a GPU backend was detected with at least one usable device.
+     *
+     * @return {@code true} if GPU execution is possible
+     */
+    public boolean gpuAvailable() {
+        return !registry.gpuStatus().available().isEmpty();
+    }
+
+    /**
+     * Core's GPU detection in one line: the backends available, or why there is none.
+     *
+     * @return the summary
+     */
+    public String gpuSummary() {
+        return registry.gpuStatus().summary();
+    }
+
+    /**
      * Core's information about an algorithm.
      *
      * @param id Core id
@@ -106,9 +124,11 @@ public class CatalogService {
             boolean supported = info.capabilities().supportedModes().contains(mode);
             String reason = null;
             boolean executable = supported;
-            if (mode == ExecutionMode.GPU) {
+            if (mode == ExecutionMode.GPU && !supported) {
                 executable = false;
-                reason = "No GPU backend: " + registry.gpuStatus().summary();
+                reason = registry.gpuStatus().available().isEmpty()
+                        ? "No GPU backend: " + registry.gpuStatus().summary()
+                        : "The GPU backend does not implement this algorithm";
             } else if (mode == ExecutionMode.HYBRID) {
                 executable = false;
                 reason = "Hybrid CPU/GPU/distributed execution is not implemented by the components";

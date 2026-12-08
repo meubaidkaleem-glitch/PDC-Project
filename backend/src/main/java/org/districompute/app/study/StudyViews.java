@@ -26,10 +26,14 @@ public final class StudyViews {
      * @param task scaling: the task, in {@code MULTITHREADED_CPU} or {@code DISTRIBUTED_CPU} mode
      * @param levels scaling: thread or worker counts (default: powers of two up to the cores or workers available)
      * @param includeSequential scaling: also run the task sequentially as the baseline (default {@code true})
-     * @param algorithms complexity: the algorithms to compare (each must declare its complexity)
+     * @param algorithms complexity and strategy: the algorithms to compare (complexity: each must declare its
+     *     complexity)
      * @param sizes complexity: sizes per algorithm (default: the sizes Core suggests)
-     * @param parameters complexity: other parameters per algorithm (default: Core's defaults)
+     * @param parameters complexity and strategy: other parameters per algorithm (default: Core's defaults)
      * @param repetitions measured runs per experiment (default 3), after one warm-up run; the fastest is analysed
+     * @param modes strategy: the execution modes to compare (default: every mode that can run here; the sequential
+     *     baseline is always included)
+     * @param threads strategy: threads of the parallel CPU runs (default: all the server's processors)
      */
     public record CreateStudy(
             @NotBlank @Size(max = 160) String name,
@@ -40,7 +44,9 @@ public final class StudyViews {
             @Size(max = 6) List<@NotBlank String> algorithms,
             Map<String, List<Long>> sizes,
             Map<String, Map<String, Object>> parameters,
-            @Min(1) @Max(10) Integer repetitions) {
+            @Min(1) @Max(10) Integer repetitions,
+            @Size(max = 4) List<@NotBlank String> modes,
+            @Min(1) @Max(1024) Integer threads) {
     }
 
     /**
@@ -70,10 +76,13 @@ public final class StudyViews {
      * @param parameters complexity parameters per algorithm
      * @param localCores processors of the application's machine when the study was created
      * @param points the experiments, in batch order
+     * @param modes strategy: the modes compared, in order ({@code null} for other kinds)
+     * @param skipped strategy: why some algorithm and mode pairs were not run ({@code null} for other kinds)
      */
     public record StudyDefinition(StudyKind kind, int repetitions, int warmUpRuns, TaskDraft task, List<Integer> levels,
             boolean includeSequential, List<String> algorithms, Map<String, List<Long>> sizes,
-            Map<String, Map<String, Object>> parameters, int localCores, List<StudyPoint> points) {
+            Map<String, Map<String, Object>> parameters, int localCores, List<StudyPoint> points, List<String> modes,
+            List<String> skipped) {
     }
 
     /**
@@ -198,6 +207,63 @@ public final class StudyViews {
     }
 
     /**
+     * One execution mode of one algorithm in a strategy study.
+     *
+     * @param mode execution mode
+     * @param label readable name of the mode
+     * @param level threads of a parallel CPU run, else {@code null}
+     * @param timeMs fastest measured run, or {@code null} until measured
+     * @param medianTimeMs median of the measured runs
+     * @param speedup sequential time ÷ this time, or {@code null}
+     * @param efficiency speedup ÷ threads for parallel CPU runs, else {@code null}
+     * @param transferShare GPU runs: the share of the time spent copying data to and from the GPU, else
+     *     {@code null}
+     * @param experimentId the experiment
+     * @param status the experiment's status
+     */
+    public record ModeResult(String mode, String label, Integer level, Double timeMs, Double medianTimeMs,
+            Double speedup, Double efficiency, Double transferShare, String experimentId, String status) {
+    }
+
+    /**
+     * The modes of one algorithm side by side.
+     *
+     * @param algorithm Core id
+     * @param displayName name
+     * @param sequentialMs the sequential baseline's time, or {@code null}
+     * @param modes every mode measured for it, in the study's order
+     * @param fastest the fastest mode, or {@code null} until one has completed
+     * @param bestSpeedup the fastest mode's speedup over sequential, or {@code null}
+     */
+    public record AlgorithmStrategy(String algorithm, String displayName, Double sequentialMs, List<ModeResult> modes,
+            String fastest, Double bestSpeedup) {
+    }
+
+    /**
+     * How each mode did across the algorithms.
+     *
+     * @param mode execution mode
+     * @param label readable name
+     * @param wins algorithms for which it was the fastest
+     * @param measured algorithms it was measured for
+     * @param meanSpeedup geometric mean of its speedups over sequential, or {@code null}
+     */
+    public record ModeRanking(String mode, String label, int wins, int measured, Double meanSpeedup) {
+    }
+
+    /**
+     * Strategy comparison: every algorithm in every mode, against its sequential run.
+     *
+     * @param modes the modes compared, in order
+     * @param algorithms per algorithm
+     * @param ranking per mode, best first
+     * @param skipped algorithm and mode pairs that could not run here, with the reason
+     */
+    public record StrategyView(List<String> modes, List<AlgorithmStrategy> algorithms, List<ModeRanking> ranking,
+            List<String> skipped) {
+    }
+
+    /**
      * A study with its analysis.
      *
      * @param id id
@@ -215,13 +281,14 @@ public final class StudyViews {
      * @param points every point with its measurements
      * @param scaling scaling analysis, or {@code null}
      * @param complexity complexity analysis, or {@code null}
+     * @param strategy strategy comparison, or {@code null}
      * @param findings the findings
      * @param computedAt when the analysis was computed
      */
     public record StudyView(String id, String name, StudyKind kind, String owner, Instant createdAt, String status,
             String batchId, Map<String, Integer> counts, int repetitions, int warmUpRuns, boolean complete, String basis,
-            List<PointResult> points, ScalingView scaling, ComplexityView complexity, List<Finding> findings,
-            Instant computedAt) {
+            List<PointResult> points, ScalingView scaling, ComplexityView complexity, StrategyView strategy,
+            List<Finding> findings, Instant computedAt) {
     }
 
     /**

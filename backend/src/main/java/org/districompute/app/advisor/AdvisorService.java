@@ -165,6 +165,7 @@ public class AdvisorService {
             case SEQUENTIAL_CPU -> "sequential CPU execution";
             case MULTITHREADED_CPU -> "parallel CPU execution (threads)";
             case DISTRIBUTED_CPU -> "distributed CPU execution (workers)";
+            case GPU -> "GPU execution (CUDA)";
             default -> mode.name();
         };
     }

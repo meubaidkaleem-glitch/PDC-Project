@@ -26,6 +26,13 @@ else
   ./mvnw -B -ntp install -pl components/core,components/distributed/distributed -DskipTests
 fi
 
+echo "== CUDA GPU backend (gpu/cuda; GPU mode needs Java 22+ and an NVIDIA GPU at run time)"
+if [ "$SKIP_TESTS" = 1 ]; then
+  ./mvnw -B -ntp install -pl gpu/cuda -DskipTests
+else
+  ./mvnw -B -ntp install -pl gpu/cuda
+fi
+
 PROFILE=""
 if [ -f frontend/package.json ]; then
   echo "== Frontend"
@@ -49,3 +56,4 @@ fi
 echo
 echo "Application: backend/target/districompute-backend-0.1.0-SNAPSHOT.jar"
 echo "Worker:      components/distributed/distributed/target/districompute-distributed-0.1.0-SNAPSHOT-all.jar"
+echo "GPU bench:   gpu/cuda/target/districompute-gpu-cuda-0.1.0-SNAPSHOT-bench.jar"

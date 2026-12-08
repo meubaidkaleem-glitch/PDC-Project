@@ -527,6 +527,7 @@ public class AnalysisService {
             case "SEQUENTIAL_CPU" -> "sequential CPU";
             case "MULTITHREADED_CPU" -> "parallel CPU, threads";
             case "DISTRIBUTED_CPU" -> "distributed CPU, workers";
+            case "GPU" -> "GPU (CUDA)";
             default -> mode;
         };
     }

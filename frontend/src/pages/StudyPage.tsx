@@ -3,8 +3,8 @@ import { Link, useParams } from 'react-router';
 import { AlertTriangle, FileText, Info, Lightbulb, Square } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import { useApi } from '../api/hooks';
-import type { AlgorithmGrowth, Finding, GrowthSeries, ScalingAnalysis, StudyView } from '../api/types';
-import { GrowthChart, ScalingTimeChart, seriesColor, SpeedupChart } from '../components/StudyCharts';
+import type { AlgorithmGrowth, Finding, GrowthSeries, ScalingAnalysis, StrategyAnalysis, StudyView } from '../api/types';
+import { GrowthChart, MODE_COLORS, ScalingTimeChart, seriesColor, SpeedupChart, StrategySpeedupChart } from '../components/StudyCharts';
 import { Badge, Button, Card, EmptyState, ErrorState, Notice, PageHeader, ProgressBar, Spinner, Stat, StatusBadge, Table } from '../components/ui';
 import { formatBytes, formatDate, formatDuration } from '../lib/format';
 import { modeLabel } from '../lib/labels';
@@ -52,7 +52,7 @@ export function StudyPage() {
       <PageHeader title={s.name}
         description={<span className="flex flex-wrap items-center gap-2">
           <StatusBadge status={s.status} />
-          <Badge tone="violet">{s.kind === 'SCALING' ? 'scaling study' : 'complexity study'}</Badge>
+          <Badge tone="violet">{s.kind === 'SCALING' ? 'scaling study' : s.kind === 'STRATEGY' ? 'strategy comparison' : 'complexity study'}</Badge>
           {/* One text run, so that wrapping never leaves a separator at the start of a line. */}
           <span>
             {s.points.length} experiments · {s.repetitions} measured run{s.repetitions === 1 ? '' : 's'} each after {s.warmUpRuns} warm-up
@@ -83,6 +83,7 @@ export function StudyPage() {
 
       <div className="space-y-4">
         <Findings findings={s.findings} />
+        {s.strategy && <Strategy strategy={s.strategy} />}
         {s.scaling && <Scaling scaling={s.scaling} />}
         {s.complexity && <Complexity study={s} />}
         <Points study={s} />
@@ -161,6 +162,71 @@ function Scaling({ scaling }: { scaling: ScalingAnalysis }) {
               <td className="tabular-nums">{p.amdahlSpeedup === null ? '—' : `${p.amdahlSpeedup.toFixed(2)}×`}</td>
             </tr>))}</tbody>
         </Table>
+      </Card>
+    </>
+  );
+}
+
+function Strategy({ strategy }: { strategy: StrategyAnalysis }) {
+  const labels = Object.fromEntries(strategy.ranking.map((r) => [r.mode, r.label]));
+  const leader = strategy.ranking.find((r) => r.wins > 0);
+  const best = strategy.ranking.filter((r) => r.mode !== 'SEQUENTIAL_CPU' && r.meanSpeedup !== null)
+    .sort((a, b) => (b.meanSpeedup ?? 0) - (a.meanSpeedup ?? 0))[0];
+  const measured = strategy.algorithms.filter((a) => a.fastest !== null).length;
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Algorithms" value={strategy.algorithms.length} hint={`${measured} with results so far`} />
+        <Stat label="Strategies compared" value={strategy.modes.length} hint={strategy.modes.map((m) => labels[m] ?? m).join(', ')} />
+        <Stat label="Wins most often" value={leader ? leader.label : '—'} hint={leader ? `fastest for ${leader.wins} of ${strategy.algorithms.length}` : 'waiting for results'} tone="blue" />
+        <Stat label="Best mean speedup" value={best ? `${best.meanSpeedup!.toFixed(2)}×` : '—'} hint={best ? `${best.label}, geometric mean over sequential` : 'waiting for results'} />
+      </div>
+      <Card title="Speedup over the sequential run" subtitle="Higher is faster; the dashed line is the sequential baseline (1×). Every run was verified by Core on the CPU.">
+        {measured === 0 ? <EmptyState title="Waiting for the first results">The chart appears as soon as an algorithm's sequential run and one strategy have completed.</EmptyState>
+          : <StrategySpeedupChart strategy={strategy} />}
+      </Card>
+      <Card title="Algorithms × strategies" subtitle="The fastest measured run of each, with its speedup over sequential; the fastest strategy of each algorithm is marked">
+        <Table>
+          <thead><tr><th>Algorithm</th>{strategy.modes.map((m) => <th key={m}><span className="mr-1 inline-block h-2 w-2 rounded-sm align-middle" style={{ background: MODE_COLORS[m] }} aria-hidden />{labels[m] ?? m}</th>)}<th>Fastest</th></tr></thead>
+          <tbody>{strategy.algorithms.map((a) => (
+            <tr key={a.algorithm}>
+              <td><span className="font-medium">{a.displayName}</span> <span className="font-mono text-xs text-slate-500">{a.algorithm}</span></td>
+              {strategy.modes.map((m) => {
+                const r = a.modes.find((x) => x.mode === m);
+                const fastest = a.fastest === m;
+                return (
+                  <td key={m} className={`tabular-nums ${fastest ? 'font-semibold text-emerald-700 dark:text-emerald-400' : ''}`}>
+                    {!r ? <span className="text-xs text-slate-400">not run</span>
+                      : r.timeMs === null ? <StatusBadge status={r.status} />
+                        : <>
+                          {r.experimentId ? <Link to={`/experiments/${r.experimentId}`} className="hover:underline">{formatDuration(r.timeMs)}</Link> : formatDuration(r.timeMs)}
+                          {r.speedup !== null && m !== 'SEQUENTIAL_CPU' && <span className="ml-1 text-xs">({r.speedup.toFixed(2)}×)</span>}
+                          {r.efficiency !== null && <span className="block text-xs font-normal text-slate-500">{(100 * r.efficiency).toFixed(0)}% efficiency on {r.level} threads</span>}
+                          {r.transferShare !== null && <span className="block text-xs font-normal text-slate-500">{(100 * r.transferShare).toFixed(0)}% host↔GPU copying</span>}
+                        </>}
+                  </td>
+                );
+              })}
+              <td>{a.fastest ? <Badge tone="green">{labels[a.fastest] ?? a.fastest}</Badge> : '—'}</td>
+            </tr>))}</tbody>
+        </Table>
+      </Card>
+      <Card title="Ranking of the strategies" subtitle="Wins: algorithms for which the strategy was fastest. Mean speedup: geometric mean over the algorithms it ran">
+        <Table>
+          <thead><tr><th>Strategy</th><th>Wins</th><th>Algorithms measured</th><th>Mean speedup</th></tr></thead>
+          <tbody>{strategy.ranking.map((r) => (
+            <tr key={r.mode}>
+              <td>{r.label}</td>
+              <td className="tabular-nums">{r.wins}</td>
+              <td className="tabular-nums">{r.measured}</td>
+              <td className="tabular-nums">{r.meanSpeedup === null ? '—' : `${r.meanSpeedup.toFixed(2)}×`}</td>
+            </tr>))}</tbody>
+        </Table>
+        {strategy.skipped.length > 0 && (
+          <div className="mt-3"><Notice tone="gray">
+            Not run on this server: {strategy.skipped.join('; ')}.
+          </Notice></div>
+        )}
       </Card>
     </>
   );

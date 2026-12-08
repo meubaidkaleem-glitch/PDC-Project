@@ -1,6 +1,10 @@
 # Studies: scaling and complexity
 
-A **study** runs a whole series of experiments in one go and analyses them together. There are two kinds:
+A **study** runs a whole series of experiments in one go and analyses them together. There are three kinds:
+
+- A **strategy comparison** runs several algorithms in every execution mode (sequentially, on all the server's
+  threads, on the connected workers and on the GPU) and compares the modes automatically: the speedup of each mode
+  for each algorithm, the fastest one, and how the modes rank across all the algorithms (section 9).
 
 - A **scaling study** runs one task sequentially and with 1, 2, 4, … threads or workers and reports the speedup, the
   efficiency, the Karp–Flatt metric and the serial fraction of Amdahl's law.
@@ -184,3 +188,46 @@ general ones; the frontend tests use these recordings, `frontend/src/test/fixtur
   O(n log n)) are often indistinguishable; the study says so instead of picking one.
 - The memory measured is allocation, which can exceed the space in use at any moment (see section 1).
 - A scaling study's levels above the server's processors share cores and cannot add speed; the study warns about it.
+
+## 9. Strategy comparison
+
+**What it runs.** For each chosen algorithm (up to six), with the same parameters (Core's defaults unless given):
+
+| Mode | Settings |
+|---|---|
+| `SEQUENTIAL_CPU` | always: the baseline every speedup is measured against |
+| `MULTITHREADED_CPU` | `threads` (default: all the server's processors) |
+| `DISTRIBUTED_CPU` | every connected worker that can run the task |
+| `GPU` | the GPU backend ([gpu-cuda.md](gpu-cuda.md)) |
+
+`modes` chooses which of the last three to compare (default: all). A pair that cannot run here is left out and listed
+with the reason (`skipped`): Core does not implement the mode for the algorithm (for example `sort.insertion` on
+threads), no worker is connected, or there is no GPU backend. The study is refused only if nothing remains to compare
+(`NOTHING_TO_COMPARE`). Like every study, it runs as one batch: one experiment at a time, each with a warm-up run, so
+the modes never compete for the machine and the comparison is fair.
+
+**Analysis** (`strategy` in `StudyView`), computed from the fastest measured run of each experiment:
+
+- per algorithm: every mode's time, median, `speedup` = sequential time ÷ time, `efficiency` = speedup ÷ threads for
+  the parallel CPU run, for GPU runs the `transferShare` (copying to and from the GPU ÷ execution time), the
+  `fastest` mode and its speedup;
+- `ranking` of the modes: `wins` (algorithms for which the mode was fastest) and the geometric mean of its speedups;
+- findings: the fastest mode of each algorithm, modes slower than sequential and why (thread coordination, sending
+  partitions to workers, GPU transfers), GPU runs dominated by transfers, an overall summary and what was not run.
+
+The PDF report has a table of every algorithm in every mode with its speedup and a chart of the mean speedups; the
+CSV has the speedup, efficiency and `gpu_transfer_share` of every point.
+
+```json
+{
+  "name": "Sequential vs parallel vs GPU", "kind": "STRATEGY",
+  "algorithms": ["matrix.multiply", "image.mandelbrot", "numeric.monte-carlo"],
+  "parameters": { "matrix.multiply": { "rowsA": 1024, "colsA": 1024, "colsB": 1024 } },
+  "modes": ["MULTITHREADED_CPU", "DISTRIBUTED_CPU", "GPU"], "repetitions": 3
+}
+```
+
+**Errors** (400, nothing is submitted): `algorithms` `REQUIRED`; `algorithms[id]` `UNKNOWN_ALGORITHM`; `modes`
+`UNKNOWN_MODE` (only the three above can be compared), `TOO_FEW` or `NOTHING_TO_COMPARE`; `threads` `TOO_MANY`;
+`parameters.<algorithm>.<parameter>` for Core's validation of an algorithm's parameters; `algorithms`
+`STUDY_TOO_LARGE` (more experiments than one batch may hold). Migration `V6__strategy_studies.sql` allows the kind.

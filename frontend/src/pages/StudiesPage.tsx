@@ -16,6 +16,15 @@ const PARALLEL: { mode: ExecutionMode; label: string; unit: string }[] = [
   { mode: 'DISTRIBUTED_CPU', label: 'Connected workers', unit: 'workers' },
 ];
 
+const STUDY_KIND_LABELS: Record<StudyKind, string> = { SCALING: 'scaling', COMPLEXITY: 'complexity', STRATEGY: 'strategies' };
+
+/** Modes a strategy study can compare with the sequential baseline, in the order they run. */
+const COMPARED: { mode: ExecutionMode; label: string; hint: string }[] = [
+  { mode: 'MULTITHREADED_CPU', label: 'Parallel CPU (threads)', hint: "all the server's processors" },
+  { mode: 'DISTRIBUTED_CPU', label: 'Distributed (workers)', hint: 'every connected worker' },
+  { mode: 'GPU', label: 'GPU (CUDA)', hint: 'the NVIDIA GPU of the server' },
+];
+
 /** The most algorithms one complexity study compares (the backend's limit). */
 const MAX_ALGORITHMS = 6;
 
@@ -23,7 +32,8 @@ const executable = (a: Algorithm, mode: ExecutionMode) => a.modes.some((m) => m.
 
 export function StudiesPage() {
   const [search] = useSearchParams();
-  const initialKind: StudyKind = search.get('kind') === 'COMPLEXITY' || search.has('algorithms') ? 'COMPLEXITY' : 'SCALING';
+  const initialKind: StudyKind = search.get('kind') === 'STRATEGY' ? 'STRATEGY'
+    : search.get('kind') === 'COMPLEXITY' || search.has('algorithms') ? 'COMPLEXITY' : 'SCALING';
   const [kind, setKind] = useState<StudyKind>(initialKind);
   const algorithms = useApi<Algorithm[]>('/api/v1/algorithms');
   const studies = useApi<StudySummary[]>('/api/v1/studies?limit=50');
@@ -31,17 +41,18 @@ export function StudiesPage() {
   return (
     <>
       <PageHeader title="Studies"
-        description="Run a whole series of experiments in one go and get the analysis: how a task speeds up with more threads or workers, or how algorithms' time and memory grow with the problem size compared with their declared complexity. Every study ends in findings, charts and a PDF, CSV or JSON report." />
+        description="Run a whole series of experiments in one go and get the analysis: how several algorithms compare sequentially, in parallel, on workers and on the GPU; how a task speeds up with more threads or workers; or how algorithms' time and memory grow with the problem size compared with their declared complexity. Every study ends in findings, charts and a PDF, CSV or JSON report." />
       <Card title="New study">
         <Tabs<StudyKind> value={kind} onChange={setKind} tabs={[
+          { id: 'STRATEGY', label: 'Strategies: sequential vs parallel vs GPU' },
           { id: 'SCALING', label: 'Scaling: speedup and efficiency' },
           { id: 'COMPLEXITY', label: 'Complexity: time and space growth' },
         ]} />
         {algorithms.loading && !algorithms.data && <Spinner label="Loading Core's algorithm catalog" />}
         {algorithms.error && <ErrorState error={algorithms.error} onRetry={algorithms.reload} />}
-        {algorithms.data && (kind === 'SCALING'
-          ? <ScalingForm algorithms={algorithms.data} />
-          : <ComplexityForm algorithms={algorithms.data} />)}
+        {algorithms.data && (kind === 'STRATEGY' ? <StrategyForm algorithms={algorithms.data} />
+          : kind === 'SCALING' ? <ScalingForm algorithms={algorithms.data} />
+            : <ComplexityForm algorithms={algorithms.data} />)}
       </Card>
       <div className="mt-4">
         <Card title="Your studies" subtitle={studies.data ? `${studies.data.length} shown, newest first` : undefined}>
@@ -54,7 +65,7 @@ export function StudiesPage() {
               <tbody>{studies.data.map((s) => (
                 <tr key={s.id}>
                   <td><Link to={`/studies/${s.id}`} className="text-blue-700 hover:underline dark:text-blue-400">{s.name}</Link></td>
-                  <td><Badge tone="violet">{s.kind === 'SCALING' ? 'scaling' : 'complexity'}</Badge></td>
+                  <td><Badge tone="violet">{STUDY_KIND_LABELS[s.kind]}</Badge></td>
                   <td className="font-mono text-xs">{s.subject}</td>
                   <td className="tabular-nums">{s.experiments}</td>
                   <td><StatusBadge status={s.status} /></td>
@@ -320,6 +331,140 @@ function ComplexityForm({ algorithms }: { algorithms: Algorithm[] }) {
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="primary" busy={busy} disabled={problems} onClick={start}><Play className="h-4 w-4" aria-hidden />Start the complexity study</Button>
             <span className="text-xs text-slate-500">{count} experiments, largest sizes first, each with one warm-up and {repsError ? '…' : reps} measured run{reps === 1 ? '' : 's'}.</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StrategyForm({ algorithms }: { algorithms: Algorithm[] }) {
+  const { level } = usePreferences();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [params, setParams] = useState<Record<string, ParameterState>>({});
+  const [modes, setModes] = useState<ExecutionMode[]>(['MULTITHREADED_CPU', 'DISTRIBUTED_CPU', 'GPU']);
+  const [threads, setThreads] = useState('');
+  const [repetitions, setRepetitions] = useState('3');
+  const [name, setName] = useState('');
+  const { submit, busy, error } = useSubmit();
+
+  const chosen = selected.map((id) => algorithms.find((a) => a.id === id)!).filter(Boolean);
+  const gpuCapable = algorithms.filter((a) => executable(a, 'GPU'));
+  const gpuReason = algorithms.flatMap((a) => a.modes).find((m) => m.mode === 'GPU' && !m.executable)?.reason ?? undefined;
+  const drafts = Object.fromEntries(chosen.map((a) => [a.id, toDraftParameters(a, params[a.id] ?? EMPTY_PARAMETERS)]));
+  const violations: Record<string, Record<string, string>> = {};
+  for (const a of chosen) violations[a.id] = { ...(drafts[a.id]?.problems ?? {}) };
+  // Violations of one algorithm's parameters come back as parameters.<algorithm>.<parameter>.
+  error?.violations.forEach((v) => {
+    const owner = chosen.find((a) => v.field.startsWith(`parameters.${a.id}.`));
+    if (owner) violations[owner.id][v.field.slice(`parameters.${owner.id}.`.length)] = v.message;
+  });
+  const reps = Number(repetitions);
+  const repsError = Number.isInteger(reps) && reps >= 1 && reps <= 10 ? undefined : 'Enter a whole number from 1 to 10';
+  const threadCount = threads.trim() === '' ? undefined : Number(threads);
+  const threadsError = threadCount === undefined || (Number.isInteger(threadCount) && threadCount >= 1) ? undefined : 'Enter a whole number of threads';
+  const runnable = (a: Algorithm) => modes.filter((m) => executable(a, m)).length;
+  const count = chosen.reduce((sum, a) => sum + 1 + runnable(a), 0);
+  const problems = chosen.length === 0 || modes.length === 0 || !!repsError || !!threadsError
+    || chosen.some((a) => Object.keys(drafts[a.id]?.problems ?? {}).length > 0);
+
+  function toggle(id: string) {
+    setSelected((list) => list.includes(id) ? list.filter((x) => x !== id) : list.length < MAX_ALGORITHMS ? [...list, id] : list);
+  }
+
+  function toggleMode(mode: ExecutionMode) {
+    setModes((list) => list.includes(mode) ? list.filter((m) => m !== mode) : [...list, mode]);
+  }
+
+  function start() {
+    if (problems) return;
+    void submit({
+      name: name.trim() || `Strategies: ${chosen.map((a) => a.displayName).join(', ')}`,
+      kind: 'STRATEGY',
+      algorithms: chosen.map((a) => a.id),
+      parameters: Object.fromEntries(chosen.map((a) => [a.id, drafts[a.id].parameters])),
+      modes,
+      threads: threadCount,
+      repetitions: reps,
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-slate-600 dark:text-slate-400">
+        Runs every chosen algorithm sequentially (the baseline) and in each chosen strategy: on all the server's
+        threads, on the connected workers and on the GPU. It then compares them automatically: the speedup of each
+        strategy for each algorithm, the fastest one, and how the strategies rank across all the algorithms. The
+        experiments run one after another, so the strategies never compete for the machine and the times are fair.
+      </p>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">Algorithms <span className="font-normal text-slate-500">(up to {MAX_ALGORITHMS})</span></legend>
+        {gpuCapable.length > 0 && (
+          <div className="mb-2">
+            <Button onClick={() => setSelected(gpuCapable.slice(0, MAX_ALGORITHMS).map((a) => a.id))}>Choose the GPU-capable algorithms</Button>
+          </div>
+        )}
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {algorithms.map((a) => (
+            <label key={a.id} className="flex cursor-pointer items-start gap-2 rounded-md border border-slate-200 p-2 text-sm hover:border-blue-400 dark:border-slate-800">
+              <input type="checkbox" className="mt-1" checked={selected.includes(a.id)} onChange={() => toggle(a.id)}
+                disabled={!selected.includes(a.id) && selected.length >= MAX_ALGORITHMS} />
+              <span>
+                <span className="font-medium">{a.displayName}</span> <span className="font-mono text-xs text-slate-500">{a.id}</span>
+                <span className="mt-0.5 flex flex-wrap gap-1">
+                  {COMPARED.filter((c) => executable(a, c.mode)).map((c) => <Badge key={c.mode} tone={c.mode === 'GPU' ? 'green' : 'gray'}>{c.mode === 'GPU' ? 'GPU' : c.mode === 'MULTITHREADED_CPU' ? 'threads' : 'workers'}</Badge>)}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">Compare the sequential run with</legend>
+        <div className="flex flex-wrap gap-4 text-sm">
+          {COMPARED.map((c) => {
+            const any = algorithms.some((a) => executable(a, c.mode));
+            return (
+              <label key={c.mode} className="flex items-center gap-2" title={!any && c.mode === 'GPU' ? gpuReason : c.hint}>
+                <input type="checkbox" checked={modes.includes(c.mode)} onChange={() => toggleMode(c.mode)} />
+                {c.label}
+                {!any && <span className="text-xs text-amber-700 dark:text-amber-400">(not available here)</span>}
+              </label>
+            );
+          })}
+        </div>
+        {modes.includes('GPU') && gpuCapable.length === 0 && (
+          <div className="mt-2"><Notice tone="amber">No GPU is available on this server{gpuReason ? `: ${gpuReason}` : ''}. GPU runs are left out; run DistriCompute on a machine with an NVIDIA GPU, for example Google Colab (docs/gpu-cuda.md), to include them.</Notice></div>
+        )}
+      </fieldset>
+      {chosen.length > 0 && (
+        <div className="space-y-3">
+          {chosen.map((a) => (
+            <details key={a.id} className="rounded-md border border-slate-200 p-3 dark:border-slate-800">
+              <summary className="cursor-pointer text-sm font-medium">
+                Parameters of {a.displayName} <span className="font-normal text-slate-500">(Core's defaults; the same in every mode{runnable(a) < modes.length ? `; ${modes.length - runnable(a)} chosen mode(s) cannot run it here` : ''})</span>
+              </summary>
+              <div className="mt-3">
+                <ParameterForm algorithm={a} state={params[a.id] ?? EMPTY_PARAMETERS} onChange={(state) => setParams({ ...params, [a.id]: state })}
+                  advanced={level === 'advanced'} violations={violations[a.id]} />
+              </div>
+            </details>
+          ))}
+          <div className="grid gap-4 md:grid-cols-3">
+            <Repetitions value={repetitions} onChange={setRepetitions} />
+            <Field label="Threads for the parallel runs" htmlFor="study-threads" error={threadsError} hint="Empty: all the server's processors">
+              <TextInput id="study-threads" inputMode="numeric" value={threads} onChange={(e) => setThreads(e.target.value)} />
+            </Field>
+            <Field label="Study name" htmlFor="study-name">
+              <TextInput id="study-name" maxLength={160} value={name} placeholder={`Strategies: ${chosen.map((a) => a.displayName).join(', ')}`}
+                onChange={(e) => setName(e.target.value)} />
+            </Field>
+          </div>
+          {repsError && <p className="text-xs text-rose-700 dark:text-rose-400">{repsError}</p>}
+          {error && <ErrorState error={error} />}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="primary" busy={busy} disabled={problems} onClick={start}><Play className="h-4 w-4" aria-hidden />Start the comparison</Button>
+            <span className="text-xs text-slate-500">About {count} experiments, each with one warm-up and {repsError ? '…' : reps} measured run{reps === 1 ? '' : 's'}, one after another.</span>
           </div>
         </div>
       )}

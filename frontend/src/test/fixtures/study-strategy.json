@@ -1,0 +1,260 @@
+{
+  "id": "5d1a0b2c-7e3f-4a6b-9c8d-0e1f2a3b4c5d",
+  "name": "Strategies on the GPU machine",
+  "kind": "STRATEGY",
+  "owner": "admin",
+  "createdAt": "2026-12-08T16:00:00.000Z",
+  "status": "COMPLETED",
+  "batchId": "6e2b1c3d-8f40-4b7c-8d9e-1f2a3b4c5d6e",
+  "counts": {
+    "COMPLETED": 6
+  },
+  "repetitions": 3,
+  "warmUpRuns": 1,
+  "complete": true,
+  "basis": "EXECUTION_TIME",
+  "points": [
+    {
+      "position": 1,
+      "label": "Matrix multiplication (cache-blocked), sequential CPU",
+      "algorithm": "matrix.multiply",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": null,
+      "experimentId": "e1000000-0000-4000-8000-000000000001",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 2100.0,
+      "medianTimeMs": 2163.0,
+      "timeCv": 0.03,
+      "memoryBytes": null,
+      "memoryCv": null
+    },
+    {
+      "position": 2,
+      "label": "Matrix multiplication (cache-blocked), parallel CPU (8 threads)",
+      "algorithm": "matrix.multiply",
+      "mode": "MULTITHREADED_CPU",
+      "level": 8,
+      "size": null,
+      "experimentId": "e1000000-0000-4000-8000-000000000002",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 350.0,
+      "medianTimeMs": 360.5,
+      "timeCv": 0.03,
+      "memoryBytes": null,
+      "memoryCv": null
+    },
+    {
+      "position": 3,
+      "label": "Matrix multiplication (cache-blocked), GPU",
+      "algorithm": "matrix.multiply",
+      "mode": "GPU",
+      "level": null,
+      "size": null,
+      "experimentId": "e1000000-0000-4000-8000-000000000003",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 84.0,
+      "medianTimeMs": 86.52,
+      "timeCv": 0.03,
+      "memoryBytes": null,
+      "memoryCv": null
+    },
+    {
+      "position": 4,
+      "label": "Monte Carlo pi, sequential CPU",
+      "algorithm": "numeric.monte-carlo",
+      "mode": "SEQUENTIAL_CPU",
+      "level": null,
+      "size": null,
+      "experimentId": "e1000000-0000-4000-8000-000000000004",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 4000.0,
+      "medianTimeMs": 4120.0,
+      "timeCv": 0.03,
+      "memoryBytes": null,
+      "memoryCv": null
+    },
+    {
+      "position": 5,
+      "label": "Monte Carlo pi, parallel CPU (8 threads)",
+      "algorithm": "numeric.monte-carlo",
+      "mode": "MULTITHREADED_CPU",
+      "level": 8,
+      "size": null,
+      "experimentId": "e1000000-0000-4000-8000-000000000005",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 500.0,
+      "medianTimeMs": 515.0,
+      "timeCv": 0.03,
+      "memoryBytes": null,
+      "memoryCv": null
+    },
+    {
+      "position": 6,
+      "label": "Monte Carlo pi, GPU",
+      "algorithm": "numeric.monte-carlo",
+      "mode": "GPU",
+      "level": null,
+      "size": null,
+      "experimentId": "e1000000-0000-4000-8000-000000000006",
+      "status": "COMPLETED",
+      "completedRuns": 3,
+      "repetitions": 3,
+      "timeMs": 40.0,
+      "medianTimeMs": 41.2,
+      "timeCv": 0.03,
+      "memoryBytes": null,
+      "memoryCv": null
+    }
+  ],
+  "scaling": null,
+  "complexity": null,
+  "strategy": {
+    "modes": [
+      "SEQUENTIAL_CPU",
+      "MULTITHREADED_CPU",
+      "GPU"
+    ],
+    "algorithms": [
+      {
+        "algorithm": "matrix.multiply",
+        "displayName": "Matrix multiplication (cache-blocked)",
+        "sequentialMs": 2100.0,
+        "modes": [
+          {
+            "mode": "SEQUENTIAL_CPU",
+            "label": "sequential CPU",
+            "level": null,
+            "timeMs": 2100.0,
+            "medianTimeMs": 2163.0,
+            "speedup": 1.0,
+            "efficiency": null,
+            "transferShare": null,
+            "experimentId": "e1000000-0000-4000-8000-000000000001",
+            "status": "COMPLETED"
+          },
+          {
+            "mode": "MULTITHREADED_CPU",
+            "label": "parallel CPU",
+            "level": 8,
+            "timeMs": 350.0,
+            "medianTimeMs": 360.5,
+            "speedup": 6.0,
+            "efficiency": 0.75,
+            "transferShare": null,
+            "experimentId": "e1000000-0000-4000-8000-000000000002",
+            "status": "COMPLETED"
+          },
+          {
+            "mode": "GPU",
+            "label": "GPU",
+            "level": null,
+            "timeMs": 84.0,
+            "medianTimeMs": 86.52,
+            "speedup": 25.0,
+            "efficiency": null,
+            "transferShare": 0.25,
+            "experimentId": "e1000000-0000-4000-8000-000000000003",
+            "status": "COMPLETED"
+          }
+        ],
+        "fastest": "GPU",
+        "bestSpeedup": 25.0
+      },
+      {
+        "algorithm": "numeric.monte-carlo",
+        "displayName": "Monte Carlo pi",
+        "sequentialMs": 4000.0,
+        "modes": [
+          {
+            "mode": "SEQUENTIAL_CPU",
+            "label": "sequential CPU",
+            "level": null,
+            "timeMs": 4000.0,
+            "medianTimeMs": 4120.0,
+            "speedup": 1.0,
+            "efficiency": null,
+            "transferShare": null,
+            "experimentId": "e1000000-0000-4000-8000-000000000004",
+            "status": "COMPLETED"
+          },
+          {
+            "mode": "MULTITHREADED_CPU",
+            "label": "parallel CPU",
+            "level": 8,
+            "timeMs": 500.0,
+            "medianTimeMs": 515.0,
+            "speedup": 8.0,
+            "efficiency": 1.0,
+            "transferShare": null,
+            "experimentId": "e1000000-0000-4000-8000-000000000005",
+            "status": "COMPLETED"
+          },
+          {
+            "mode": "GPU",
+            "label": "GPU",
+            "level": null,
+            "timeMs": 40.0,
+            "medianTimeMs": 41.2,
+            "speedup": 100.0,
+            "efficiency": null,
+            "transferShare": 0.01,
+            "experimentId": "e1000000-0000-4000-8000-000000000006",
+            "status": "COMPLETED"
+          }
+        ],
+        "fastest": "GPU",
+        "bestSpeedup": 100.0
+      }
+    ],
+    "ranking": [
+      {
+        "mode": "GPU",
+        "label": "GPU",
+        "wins": 2,
+        "measured": 2,
+        "meanSpeedup": 50.0
+      },
+      {
+        "mode": "MULTITHREADED_CPU",
+        "label": "parallel CPU",
+        "wins": 0,
+        "measured": 2,
+        "meanSpeedup": 7.0
+      },
+      {
+        "mode": "SEQUENTIAL_CPU",
+        "label": "sequential CPU",
+        "wins": 0,
+        "measured": 2,
+        "meanSpeedup": 1.0
+      }
+    ],
+    "skipped": [
+      "Matrix multiplication (cache-blocked), distributed workers: no connected worker can run it"
+    ]
+  },
+  "findings": [
+    {
+      "severity": "INFO",
+      "title": "Matrix multiplication (cache-blocked): GPU is fastest",
+      "text": "GPU took 84 ms against 2.10 s sequentially, a speedup of 25.00×."
+    },
+    {
+      "severity": "INFO",
+      "title": "Overall",
+      "text": "Fastest strategy per algorithm: GPU for 2 of 2."
+    }
+  ],
+  "computedAt": "2026-12-08T16:05:00.000Z"
+}
