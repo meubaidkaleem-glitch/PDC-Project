@@ -76,7 +76,7 @@ class WorkerNodeTest {
         assertEquals(Runtime.getRuntime().availableProcessors(), capabilities.cpuCores());
         assertEquals(Runtime.getRuntime().maxMemory(), capabilities.maxHeapBytes());
         assertEquals(3, capabilities.maxConcurrentTasks());
-        assertEquals(12, capabilities.algorithms().size(), "every distributable Core algorithm");
+        assertEquals(14, capabilities.algorithms().size(), "every distributable Core algorithm, simulations included");
         assertTrue(capabilities.algorithms().stream().allMatch(a -> a.supports(ExecutionMode.DISTRIBUTED_CPU)));
         assertFalse(capabilities.gpu().available(), "no GPU without a detected Core backend");
         assertFalse(capabilities.gpu().unavailableReasons().isEmpty());
