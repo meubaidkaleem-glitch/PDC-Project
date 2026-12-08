@@ -16,7 +16,8 @@
       * org.districompute.gpu.cuda       release 21: the ServiceLoader entry point and the benchmark. It loads
                                           the implementation only on Java 22+, so a Java 21 runtime starts normally
                                           and reports why CUDA is unavailable.
-      * org.districompute.gpu.cuda.ffm   release 22: the FFM implementation (FFM is final since Java 22).
+      * org.districompute.gpu.cuda.ffm   release 22: the FFM implementation (FFM is final since Java 22),
+                                          compiled only by a JDK 22+ (profile "ffm"); Colab's JDK 25 builds it.
   -->
   <groupId>org.districompute</groupId>
   <artifactId>districompute-gpu-cuda</artifactId>
@@ -77,22 +78,9 @@
             </configuration>
           </execution>
           <execution>
-            <id>compile-ffm</id>
-            <phase>compile</phase>
-            <goals>
-              <goal>compile</goal>
-            </goals>
-            <configuration>
-              <release>22</release>
-              <includes>
-                <include>org/districompute/gpu/cuda/ffm/**</include>
-              </includes>
-            </configuration>
-          </execution>
-          <execution>
             <id>default-testCompile</id>
             <configuration>
-              <release>22</release>
+              <release>21</release>
             </configuration>
           </execution>
         </executions>
@@ -149,4 +137,38 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- The FFM implementation needs a JDK 22+ to compile. On a JDK 21 build it is left out: the jar still works and
+         CudaGpuBackend reports CUDA as unavailable, which it would anyway on a Java 21 runtime. -->
+    <profile>
+      <id>ffm</id>
+      <activation>
+        <jdk>[22,)</jdk>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>compile-ffm</id>
+                <phase>compile</phase>
+                <goals>
+                  <goal>compile</goal>
+                </goals>
+                <configuration>
+                  <release>22</release>
+                  <includes>
+                    <include>org/districompute/gpu/cuda/ffm/**</include>
+                  </includes>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

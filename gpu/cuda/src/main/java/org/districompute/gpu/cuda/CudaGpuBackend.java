@@ -78,6 +78,9 @@ public final class CudaGpuBackend implements GpuBackend {
                 delegate = implementation;
             }
             return result;
+        } catch (ClassNotFoundException e) {
+            return Probe.unavailable("this build contains no CUDA implementation: it was compiled with a JDK older "
+                    + "than 22; rebuild with JDK 22 or newer");
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             Throwable cause = e.getCause() != null && e instanceof ReflectiveOperationException ? e.getCause() : e;
             return Probe.unavailable("could not load the CUDA implementation: " + cause);
