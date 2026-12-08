@@ -53,8 +53,10 @@ final class StudyReports {
             csv.row(Arrays.asList(study.id(), study.kind(), p.position(), p.label(), p.algorithm(), p.mode(),
                     p.level(), p.size(), p.experimentId(), p.status(), p.completedRuns(), p.repetitions(), p.timeMs(),
                     p.medianTimeMs(), p.timeCv(), p.memoryBytes(), p.memoryCv(),
-                    s != null ? s.speedup() : m == null ? null : m.speedup(),
-                    s != null ? s.efficiency() : m == null ? null : m.efficiency(), s == null ? null : s.karpFlatt(),
+                    // Boxed on both sides: a primitive branch would unbox a missing strategy value (null).
+                    s != null ? (Double) s.speedup() : m == null ? null : m.speedup(),
+                    s != null ? (Double) s.efficiency() : m == null ? null : m.efficiency(),
+                    s == null ? null : s.karpFlatt(),
                     s == null ? null : s.amdahlSpeedup(), m == null ? null : m.transferShare()));
         }
         return csv.bytes();
