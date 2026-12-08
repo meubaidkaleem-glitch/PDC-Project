@@ -67,7 +67,7 @@ final class TaskExecutor implements AutoCloseable {
         boolean isOpen();
     }
 
-    private final class Running {
+    private static final class Running {
         private final AttemptRef ref;
         private final int partitionIndex;
         private final CancellationSource cancellation = new CancellationSource();

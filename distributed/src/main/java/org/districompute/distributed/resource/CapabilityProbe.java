@@ -90,17 +90,52 @@ public final class CapabilityProbe {
     }
 
     /**
-     * CPU load of this process.
+     * CPU load of this process, as last sampled by a background thread.
      *
-     * @return a value in [0, 1], or {@code -1} if unavailable
+     * <p>The JVM's {@code getProcessCpuLoad} can block: on Windows it queries performance counters, which took
+     * 5.6 s on the first call and 0.1 to 0.4 s afterwards on a 12-core test machine, longer under load, and
+     * concurrent callers queue behind each other. Called on the heartbeat path, that delayed heartbeats past the
+     * coordinator's timeout, so busy workers were declared lost. The value is therefore sampled every
+     * {@value #CPU_SAMPLE_MILLIS} ms on a daemon thread and this method only reads the latest sample.
+     *
+     * @return a value in [0, 1], or {@code -1} if unavailable or not sampled yet
      */
     public static double processCpuLoad() {
-        OperatingSystemMXBean os = ManagementFactory.getOperatingSystemMXBean();
-        if (os instanceof com.sun.management.OperatingSystemMXBean extended) {
-            double load = extended.getProcessCpuLoad();
-            return load < 0 ? -1 : load;
+        CpuSampler.start();
+        return CpuSampler.latest;
+    }
+
+    private static final long CPU_SAMPLE_MILLIS = 2_000;
+
+    /** Samples the process CPU load off the caller's thread; started on first use. */
+    private static final class CpuSampler {
+        private static volatile double latest = -1;
+        private static final java.util.concurrent.atomic.AtomicBoolean STARTED =
+                new java.util.concurrent.atomic.AtomicBoolean();
+
+        static void start() {
+            if (!STARTED.compareAndSet(false, true)) {
+                return;
+            }
+            OperatingSystemMXBean os = ManagementFactory.getOperatingSystemMXBean();
+            if (!(os instanceof com.sun.management.OperatingSystemMXBean extended)) {
+                return;
+            }
+            Thread.ofPlatform().name("districompute-cpu-sampler").daemon(true).start(() -> {
+                while (true) {
+                    try {
+                        double load = extended.getProcessCpuLoad();
+                        latest = load < 0 ? -1 : load;
+                        Thread.sleep(CPU_SAMPLE_MILLIS);
+                    } catch (InterruptedException e) {
+                        return;
+                    } catch (RuntimeException e) {
+                        latest = -1;
+                        return;
+                    }
+                }
+            });
         }
-        return -1;
     }
 
     /**
