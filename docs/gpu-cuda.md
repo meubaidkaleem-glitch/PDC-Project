@@ -115,9 +115,11 @@ NVRTC is searched in `CUDA_HOME`/`CUDA_PATH`, `/usr/local/cuda*/lib64`, the syst
 
 - The GPU runs on the application's machine. Workers do not run GPU partitions; distributed GPU (and `HYBRID`) are not
   implemented.
-- The backend was written for, and the notebook targets, Colab's NVIDIA T4 (sm_75). The development machine of this
-  change had no NVIDIA GPU: there the backend's "no GPU" path, the engine's GPU dispatch (with a test double) and the
-  whole application were tested, and the GPU code path is exercised by the benchmark and the notebook on a GPU
+- The backend was written for, and the notebook targets, Colab's NVIDIA T4 (sm_75). **The CUDA kernels have not been
+  run in CI or on the development machines, which have no NVIDIA GPU, and no result from a real GPU is recorded in
+  this repository.** What is tested automatically, on JDK 25: the backend's "no GPU" path (`CudaGpuBackendTest`), the
+  engine's GPU dispatch with a test double (in Core), and the application's tests and package and image smoke tests
+  with GPU reported as unavailable. The GPU code path itself runs only in the benchmark and the notebook on a GPU
   machine. Run the benchmark first on a new machine: `identical` in its result column confirms the kernels.
 - One matrix must fit into one Java array and all operands into free GPU memory at once (no tiled transfers).
 - Double precision only, as in Core.
