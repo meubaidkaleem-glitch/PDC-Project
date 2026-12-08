@@ -16,8 +16,8 @@ class BuiltInAlgorithmsTest {
     private final List<ComputeAlgorithm<?, ?>> algorithms = new BuiltInAlgorithms().algorithms();
 
     @Test
-    void providesThirteenAlgorithms() {
-        assertEquals(13, algorithms.size());
+    void providesFifteenAlgorithms() {
+        assertEquals(15, algorithms.size());
     }
 
     @Test
