@@ -72,11 +72,11 @@ jobs:
             maven-${{ runner.os }}-${{ github.job }}-
             maven-${{ runner.os }}-
 
-      - name: Set up JDK 21
+      - name: Set up JDK 25
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Fetch Maven for the wrapper, retried (Maven Central rate-limits CI runners)
         run: for attempt in 1 2 3 4 5; do ./mvnw -B -v > /dev/null && exit 0; sleep $((attempt * 20)); done; exit 1
@@ -129,7 +129,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Fetch Maven for the wrapper, retried (Maven Central rate-limits CI runners)
         run: for attempt in 1 2 3 4 5; do ./mvnw -B -v > /dev/null && exit 0; sleep $((attempt * 20)); done; exit 1
@@ -191,7 +191,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Fetch Maven for the wrapper, retried (Maven Central rate-limits CI runners)
         run: for attempt in 1 2 3 4 5; do ./mvnw -B -v > /dev/null && exit 0; sleep $((attempt * 20)); done; exit 1
@@ -239,7 +239,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Fetch Maven for the wrapper, retried (Maven Central rate-limits CI runners)
         run: for attempt in 1 2 3 4 5; do ./mvnw -B -v > /dev/null && exit 0; sleep $((attempt * 20)); done; exit 1

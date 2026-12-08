@@ -54,7 +54,7 @@ nothing has to be installed. The window shows the address and the password for t
 
 ## Quick start with Docker Compose
 
-Requirements: Git, JDK 21, Node.js 22, Docker.
+Requirements: Git, JDK 25 (the GPU backend needs Java 22 or newer), Node.js 22, Docker.
 
 ```bash
 git clone --recurse-submodules --branch feature/application-gui https://github.com/meubaidkaleem-glitch/PDC-Project.git districompute

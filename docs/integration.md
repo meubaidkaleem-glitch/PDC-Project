@@ -34,7 +34,7 @@ versions it was built with at `GET /api/v1/system/info`.
 
 ## 3. Building
 
-Requirements: JDK 21, Node.js 22 or newer with npm, Git. Docker is needed for the integration tests (MySQL in
+Requirements: JDK 25 (Core and Distributed still target Java 21; the GPU backend needs 22 or newer), Node.js 22 or newer with npm, Git. Docker is needed for the integration tests (MySQL in
 Testcontainers) and for Docker Compose.
 
 ```bash

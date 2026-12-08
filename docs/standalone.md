@@ -56,7 +56,7 @@ The terminal shows the same notice; the browser opens with `xdg-open` when there
 | Path | Content |
 |---|---|
 | `DistriCompute.cmd` / `districompute.sh` | The launcher: starts the bundled Java with the standalone profile and the data folder |
-| `runtime/` | Eclipse Temurin 21 JRE (licence in `runtime/legal` and `runtime/NOTICE`) |
+| `runtime/` | Eclipse Temurin 25 JRE (licence in `runtime/legal` and `runtime/NOTICE`) |
 | `app/districompute.jar` | The application with its interface, DistriCompute-Core and DistriCompute-Distributed |
 | `README.txt` | Short instructions |
 

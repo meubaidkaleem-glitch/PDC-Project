@@ -7,12 +7,12 @@ What is tested, how to run it, and what is not covered yet. Section 2 of
 
 | Suite | Where | Needs | Command |
 | --- | --- | --- | --- |
-| Backend unit tests | `backend/src/test/java/.../task`, `.../analysis`, `.../report` and others without a tag | JDK 21 | `./mvnw -pl backend test` |
+| Backend unit tests | `backend/src/test/java/.../task`, `.../analysis`, `.../report` and others without a tag | JDK 25 | `./mvnw -pl backend test` |
 | Persistence tests | `PersistenceTest` | Docker (MySQL 8.4 in Testcontainers) | part of `./mvnw -pl backend verify` |
 | Backend integration tests | `ApplicationOnMysqlTest` and `ApplicationStandaloneTest` (both run the tests of `ApplicationIntegrationTest`, `@Tag("integration")`) | Docker for the MySQL variant | part of `./mvnw -pl backend verify` |
 | Frontend unit tests | `frontend/src/**/*.test.ts(x)` | Node.js 22 | `cd frontend && npm test` |
-| Component suites | Core and Distributed, at the pinned commits | JDK 21 | `./mvnw -pl components/core,components/distributed/distributed,gpu/cuda,plugins/collatz install` |
-| End-to-end tests | `frontend/e2e/*.spec.ts` (Playwright) | JDK 21, Node.js 22, Docker (or an empty MySQL database) | `scripts/build.sh && scripts/e2e.sh` |
+| Component suites | Core and Distributed, at the pinned commits | JDK 25 | `./mvnw -pl components/core,components/distributed/distributed,gpu/cuda,plugins/collatz install` |
+| End-to-end tests | `frontend/e2e/*.spec.ts` (Playwright) | JDK 25, Node.js 22, Docker (or an empty MySQL database) | `scripts/build.sh && scripts/e2e.sh` |
 | Standalone package tests | `scripts/standalone-smoke.sh` (Linux), `scripts/standalone-smoke.ps1` (Windows) | A package from `scripts/package-standalone.sh`; curl and python3, or PowerShell 7 | section 6 |
 
 Tests tagged `e2e` are excluded from the default backend run (`test.excludedGroups` in `backend/pom.xml`); the

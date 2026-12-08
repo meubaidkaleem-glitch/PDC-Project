@@ -9,7 +9,7 @@ embedded database and two workers, and need no installation ([standalone.md](sta
 
 ## 1. Build
 
-Requirements: Git, JDK 21, Node.js 22, and Docker for the integration tests and the images.
+Requirements: Git, JDK 25 (the GPU backend needs Java 22 or newer), Node.js 22, and Docker for the integration tests and the images.
 
 ```bash
 git clone --branch feature/application-gui https://github.com/meubaidkaleem-glitch/PDC-Project.git districompute

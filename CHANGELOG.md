@@ -14,7 +14,13 @@
 - Cluster topology: a panel beside the drawing shows each worker's slots in use, cores, memory, CPU load, last
   heartbeat and five most recent attempts.
 
+- Java 25 LTS everywhere at run time and in CI: the standalone packages bundle Eclipse Temurin 25.0.5.1+2 (pinned,
+  SHA-256 checked), the Docker images use `eclipse-temurin:25-jre` (pinned by digest), and every CI job builds on
+  JDK 25. The GPU backend needs Java 22 or newer, so on Java 21 GPU mode could never be available.
+
 ### Fixed
+- Strategy studies rank only the modes that ran: a mode that was asked for but ran for no algorithm (GPU on a
+  machine without one, workers when none are connected) is listed as skipped with its reason, not ranked.
 - The complexity-study tests (backend and end-to-end) no longer fail on a busy machine; they check what holds on any
   machine.
 

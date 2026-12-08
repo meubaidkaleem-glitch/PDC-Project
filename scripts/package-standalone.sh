@@ -9,13 +9,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-JAVA_VERSION="21.0.13.1+2"
-JAVA_FILE_VERSION="21.0.13.1_2"
-JAVA_BASE="https://github.com/adoptium/temurin21-binaries/releases/download/jdk-${JAVA_VERSION/+/%2B}"
-WINDOWS_JRE="OpenJDK21U-jre_x64_windows_hotspot_${JAVA_FILE_VERSION}.zip"
-WINDOWS_JRE_SHA256="e15ee1e54a5a3b38027a09cedfa87bc3348d7dd3ce50866dd3d9671d7fffc6c1"
-LINUX_JRE="OpenJDK21U-jre_x64_linux_hotspot_${JAVA_FILE_VERSION}.tar.gz"
-LINUX_JRE_SHA256="18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0"
+JAVA_VERSION="25.0.5.1+2"
+JAVA_FILE_VERSION="25.0.5.1_2"
+JAVA_BASE="https://github.com/adoptium/temurin25-binaries/releases/download/jdk-${JAVA_VERSION/+/%2B}"
+WINDOWS_JRE="OpenJDK25U-jre_x64_windows_hotspot_${JAVA_FILE_VERSION}.zip"
+WINDOWS_JRE_SHA256="3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25"
+LINUX_JRE="OpenJDK25U-jre_x64_linux_hotspot_${JAVA_FILE_VERSION}.tar.gz"
+LINUX_JRE_SHA256="2edef9e4f81ec5ee426d023336d4cfbd7b4644e99884e7a73a6a867b70b17acf"
 
 VERSION=""
 BUILD=1

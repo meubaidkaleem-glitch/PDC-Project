@@ -24,9 +24,10 @@ CUDA major version), otherwise to PTX. It only uses driver entry points that are
 primary context, `cuMemAlloc_v2`, `cuLaunchKernel`, ...). Compilation happens once at start-up, so it is not part of
 any measured run.
 
-**Java 22 or newer.** The FFM API is final since Java 22. The entry point (`CudaGpuBackend`) is compiled for Java 21,
-so on a Java 21 runtime (the Docker images, the standalone packages) the application starts normally and reports
-"needs Java 22 or newer" as the reason GPU is unavailable. The backend jar's manifest and the application jar carry
+**Java 22 or newer.** The FFM API is final since Java 22. The standalone packages and the Docker images ship Java 25
+LTS, and CI builds and tests on Java 25. The entry point (`CudaGpuBackend`) is compiled for Java 21, so if the
+application is started on a Java 21 runtime it still starts normally and reports "needs Java 22 or newer" as the
+reason GPU is unavailable. The backend jar's manifest and the application jar carry
 `Enable-Native-Access: ALL-UNNAMED`, so `java -jar` needs no extra flag.
 
 **What a GPU run does.** Copies the inputs to device memory through a 64 MiB staging buffer, launches the kernel in
