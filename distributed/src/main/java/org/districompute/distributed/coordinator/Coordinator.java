@@ -263,7 +263,8 @@ public final class Coordinator implements AutoCloseable {
                 throw new IllegalArgumentException("Task id " + spec.taskId() + " is already in use");
             }
             ExecutionMode mode = spec.constraints().mode();
-            if (mode == ExecutionMode.GPU) {
+            if (mode == ExecutionMode.GPU && config.registry().gpuStatus()
+                    .backendFor(config.registry().resolve(spec.algorithm()).descriptor().id()).isEmpty()) {
                 throw new DistriComputeException(ErrorCode.UNSUPPORTED_EXECUTION_MODE, "GPU execution is not "
                         + "available: " + config.registry().gpuStatus().summary()
                         + "; no worker reports a working GPU backend");

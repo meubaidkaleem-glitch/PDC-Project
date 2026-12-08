@@ -112,7 +112,12 @@ final class StrategyService {
         } else {
             executable.add(ExecutionMode.DISTRIBUTED_CPU);
         }
-        notes.add("GPU: " + config.registry().gpuStatus().summary() + "; no worker reports a GPU backend");
+        if (info.capabilities().supports(ExecutionMode.GPU)) {
+            executable.add(ExecutionMode.GPU);
+            notes.add("GPU: runs on the coordinator's node; " + config.registry().gpuStatus().summary());
+        } else {
+            notes.add("GPU: " + config.registry().gpuStatus().summary() + "; no worker reports a GPU backend");
+        }
         notes.add("Hybrid CPU/GPU/distributed execution is not implemented");
         if (network == null) {
             notes.add("The network has not been measured yet (it is measured from completed distributed attempts), "

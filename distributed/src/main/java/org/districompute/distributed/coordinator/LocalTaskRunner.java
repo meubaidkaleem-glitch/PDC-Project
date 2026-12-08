@@ -192,7 +192,9 @@ final class LocalTaskRunner implements AutoCloseable {
     }
 
     static boolean handles(ExecutionMode mode) {
-        return mode == ExecutionMode.SEQUENTIAL_CPU || mode == ExecutionMode.MULTITHREADED_CPU;
+        // GPU tasks run on the coordinator's node, through the GPU backend Core detected there.
+        return mode == ExecutionMode.SEQUENTIAL_CPU || mode == ExecutionMode.MULTITHREADED_CPU
+                || mode == ExecutionMode.GPU;
     }
 
     @Override
