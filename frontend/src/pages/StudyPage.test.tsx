@@ -5,6 +5,7 @@ import complexity from '../test/fixtures/study-complexity.json';
 import queued from '../test/fixtures/study-scaling-queued.json';
 import scaling from '../test/fixtures/study-scaling.json';
 import strategy from '../test/fixtures/study-strategy.json';
+import { modeLabel } from '../lib/labels';
 import { fakeBackend } from '../test/server';
 import { renderApp } from '../test/render';
 
@@ -119,5 +120,17 @@ describe('StudyPage', () => {
     expect(ranking.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0].textContent))
       .toEqual(['GPU', 'parallel CPU', 'sequential CPU']);
     expect(ranking.getByText(/Not run on this server: .*no connected worker can run it/)).toBeInTheDocument();
+  });
+
+  it('names a requested mode that ran for no algorithm, and leaves it out of the ranking', async () => {
+    const unrun = { ...strategy, strategy: { ...strategy.strategy, modes: [...strategy.strategy.modes, 'DISTRIBUTED_CPU'] } };
+    backend({ [`GET /api/v1/studies/${strategy.id}`]: unrun });
+    renderApp(`/studies/${strategy.id}`);
+    expect(await screen.findByRole('heading', { name: strategy.name })).toBeInTheDocument();
+    const table = within(screen.getByRole('heading', { name: 'Algorithms × strategies' }).closest('section')!);
+    expect(table.getByRole('columnheader', { name: modeLabel('DISTRIBUTED_CPU') })).toBeInTheDocument();
+    expect(screen.queryByText('DISTRIBUTED_CPU')).not.toBeInTheDocument();
+    const ranking = within(screen.getByRole('heading', { name: 'Ranking of the strategies' }).closest('section')!);
+    expect(ranking.getAllByRole('row').slice(1)).toHaveLength(3);
   });
 });

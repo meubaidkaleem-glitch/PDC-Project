@@ -768,7 +768,9 @@ public class StudyService {
         findings.add(new Finding("NOTE", "Fair comparison", "Every algorithm ran with the same parameters in every "
                 + "mode, one experiment at a time, so the modes did not compete for the machine. Each result was "
                 + "verified by Core on the CPU, GPU results included."));
-        return new StrategyView(modes, algorithms, ranking, skipped);
+        // A mode that ran for no algorithm here (GPU without a GPU, workers without workers) is not ranked: it is in
+        // "modes" (what was asked for) and in "skipped" (why it did not run), not among the strategies measured.
+        return new StrategyView(modes, algorithms, measured, skipped);
     }
 
     private static void strategyFindings(String name, Double sequential, List<ModeResult> results, ModeResult fastest,

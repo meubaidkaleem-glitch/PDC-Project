@@ -168,7 +168,7 @@ function Scaling({ scaling }: { scaling: ScalingAnalysis }) {
 }
 
 function Strategy({ strategy }: { strategy: StrategyAnalysis }) {
-  const labels = Object.fromEntries(strategy.ranking.map((r) => [r.mode, r.label]));
+  const labels: Record<string, string> = Object.fromEntries(strategy.modes.map((m) => [m, strategy.ranking.find((r) => r.mode === m)?.label ?? modeLabel(m)]));
   const leader = strategy.ranking.find((r) => r.wins > 0);
   const best = strategy.ranking.filter((r) => r.mode !== 'SEQUENTIAL_CPU' && r.meanSpeedup !== null)
     .sort((a, b) => (b.meanSpeedup ?? 0) - (a.meanSpeedup ?? 0))[0];

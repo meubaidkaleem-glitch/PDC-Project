@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { AlgorithmGrowth, ScalingAnalysis, StrategyAnalysis, StudyPointResult } from '../api/types';
 import { formatBytes, formatDuration } from '../lib/format';
+import { modeLabel } from '../lib/labels';
 import { compact, growthRows, logTicks } from '../lib/studies';
 
 const AXIS = { fontSize: 12, fill: 'var(--chart-ink)' };
@@ -131,7 +132,7 @@ export const MODE_COLORS: Record<string, string> = {
  */
 export function StrategySpeedupChart({ strategy }: { strategy: StrategyAnalysis }) {
   const modes = strategy.modes.filter((m) => m !== 'SEQUENTIAL_CPU');
-  const labels = Object.fromEntries(strategy.ranking.map((r) => [r.mode, r.label]));
+  const labels: Record<string, string> = Object.fromEntries(strategy.modes.map((m) => [m, strategy.ranking.find((r) => r.mode === m)?.label ?? modeLabel(m)]));
   const rows = strategy.algorithms.map((a) => {
     const row: Record<string, string | number | null> = { name: a.displayName };
     for (const m of modes) row[m] = a.modes.find((r) => r.mode === m)?.speedup ?? null;

@@ -256,7 +256,7 @@ public final class StudyViews {
      *
      * @param modes the modes compared, in order
      * @param algorithms per algorithm
-     * @param ranking per mode, best first
+     * @param ranking the modes that ran for at least one algorithm, best first
      * @param skipped algorithm and mode pairs that could not run here, with the reason
      */
     public record StrategyView(List<String> modes, List<AlgorithmStrategy> algorithms, List<ModeRanking> ranking,
