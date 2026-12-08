@@ -26,6 +26,7 @@ import org.districompute.core.partition.PartitionBounds;
 import org.districompute.core.partition.PartitioningOptions;
 import org.districompute.core.registry.AlgorithmCapabilities;
 import org.districompute.core.registry.AlgorithmRegistry;
+import org.districompute.core.resource.GpuBackend;
 import org.districompute.core.resource.WorkloadProfile;
 import org.districompute.core.result.DigestBuilder;
 import org.districompute.core.result.PartialResultCollector;
@@ -235,7 +236,7 @@ public final class LocalExecutionEngine implements AutoCloseable {
                 long validationStart = System.nanoTime();
                 ComputeAlgorithm<?, ?> algorithm = registry.resolve(spec.algorithm());
                 resolved = algorithm.descriptor().ref();
-                checkMode();
+                GpuBackend gpu = checkMode();
                 boolean partitioned = spec.constraints().mode() == ExecutionMode.MULTITHREADED_CPU;
                 int plannedThreads = partitioned ? requestedThreads() : 1;
                 Parameters parameters = TaskPreparation.validate(algorithm, spec, partitioned);
@@ -259,7 +260,9 @@ public final class LocalExecutionEngine implements AutoCloseable {
                 transition(TaskStatus.QUEUED);
                 admitted = awaitAdmission();
                 transition(TaskStatus.RUNNING);
-                if (partitioned) {
+                if (gpu != null) {
+                    runGpu(algorithm, parameters, gpu);
+                } else if (partitioned) {
                     runPartitioned((PartitionedAlgorithm<?, ?, ?, ?>) algorithm, parameters, plan);
                 } else {
                     runSequential(algorithm, parameters);
@@ -331,6 +334,48 @@ public final class LocalExecutionEngine implements AutoCloseable {
             summary = algorithm.summarize(result);
             if (!verification.passed()) {
                 throw new DistriComputeException(ErrorCode.VERIFICATION_FAILED, verification.message());
+            }
+            value = result;
+        }
+
+        /**
+         * Runs the algorithm on a GPU backend. The metrics keep their meaning for every mode: partitioning time is
+         * the host-to-device copy, compute time the kernels and aggregation time the device-to-host copy, so
+         * transfer overhead is visible next to the kernel time. The result is verified on the CPU with the
+         * algorithm's own verifier, exactly as for the CPU modes.
+         */
+        private <I, R> void runGpu(ComputeAlgorithm<I, R> algorithm, Parameters parameters, GpuBackend backend) {
+            ExecutionContext context = ExecutionContext.of(scope, progress);
+            long preparationStart = System.nanoTime();
+            I input = algorithm.prepareInput(parameters, context);
+            preparationNanos = System.nanoTime() - preparationStart;
+
+            ResourceUsage before = ResourceUsage.capture();
+            long executionStart = System.nanoTime();
+            GpuBackend.Timed<R> timed = backend.executeTimed(algorithm, input, context);
+            long executionEnd = System.nanoTime();
+            scope.throwIfCancelled();
+            transition(TaskStatus.AGGREGATING);
+            usage = ResourceUsage.capture().minus(before);
+            R result = Objects.requireNonNull(timed.result(), "GPU backend returned no result");
+            partitioningNanos = Math.max(0, timed.hostToDeviceNanos());
+            computeNanos = Math.max(0, timed.kernelNanos());
+            aggregationNanos = Math.max(0, timed.deviceToHostNanos());
+            busyNanos = computeNanos;
+            executionNanos = executionEnd - executionStart;
+
+            transition(TaskStatus.VERIFYING);
+            long verificationStart = System.nanoTime();
+            verification = algorithm.verify(input, result, context);
+            verificationNanos = System.nanoTime() - verificationStart;
+            ResultSummary computed = algorithm.summarize(result);
+            java.util.Map<String, Object> values = new java.util.LinkedHashMap<>(computed.values());
+            values.put("gpuBackend", backend.name());
+            values.put("gpuDevice", timed.device());
+            summary = new ResultSummary(computed.type(), computed.digest(), values);
+            if (!verification.passed()) {
+                throw new DistriComputeException(ErrorCode.VERIFICATION_FAILED,
+                        "GPU result failed CPU verification: " + verification.message());
             }
             value = result;
         }
@@ -420,12 +465,16 @@ public final class LocalExecutionEngine implements AutoCloseable {
             return threadCount;
         }
 
-        private void checkMode() {
+        /** Checks the requested mode; returns the GPU backend for {@code GPU} tasks, otherwise {@code null}. */
+        private GpuBackend checkMode() {
             ExecutionMode mode = spec.constraints().mode();
             AlgorithmCapabilities capabilities = registry.info(resolved.id()).orElseThrow().capabilities();
             if (mode == ExecutionMode.GPU) {
-                throw new DistriComputeException(ErrorCode.UNSUPPORTED_EXECUTION_MODE,
-                        "GPU execution is not available in this release: " + registry.gpuStatus().summary());
+                GpuBackend backend = registry.gpuStatus().backendFor(resolved.id()).orElseThrow(() ->
+                        new DistriComputeException(ErrorCode.UNSUPPORTED_EXECUTION_MODE, "GPU execution is not "
+                                + "available for " + resolved.id() + ": " + registry.gpuStatus().summary()));
+                requireSingleThreaded("GPU");
+                return backend;
             }
             if (!mode.isLocal()) {
                 throw new DistriComputeException(ErrorCode.UNSUPPORTED_EXECUTION_MODE, mode
@@ -436,15 +485,20 @@ public final class LocalExecutionEngine implements AutoCloseable {
                         + " is not implemented for " + resolved.id() + "; supported: " + capabilities.supportedModes());
             }
             if (mode == ExecutionMode.SEQUENTIAL_CPU) {
-                Integer requestedThreads = spec.constraints().maxThreads();
-                if (requestedThreads != null && requestedThreads != 1) {
-                    throw new ValidationException(new Violation("constraints.maxThreads", Violation.Codes.INCONSISTENT,
-                            "SEQUENTIAL_CPU runs on exactly one thread"));
-                }
-                if (!PartitioningOptions.defaults().equals(spec.constraints().partitioning())) {
-                    throw new ValidationException(new Violation("constraints.partitioning",
-                            Violation.Codes.INCONSISTENT, "SEQUENTIAL_CPU does not partition the input"));
-                }
+                requireSingleThreaded("SEQUENTIAL_CPU");
+            }
+            return null;
+        }
+
+        private void requireSingleThreaded(String mode) {
+            Integer requestedThreads = spec.constraints().maxThreads();
+            if (requestedThreads != null && requestedThreads != 1) {
+                throw new ValidationException(new Violation("constraints.maxThreads", Violation.Codes.INCONSISTENT,
+                        mode + " runs on exactly one host thread"));
+            }
+            if (!PartitioningOptions.defaults().equals(spec.constraints().partitioning())) {
+                throw new ValidationException(new Violation("constraints.partitioning",
+                        Violation.Codes.INCONSISTENT, mode + " does not partition the input"));
             }
         }
 

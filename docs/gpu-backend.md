@@ -1,26 +1,31 @@
 # GPU Backend: Status, Options and Integration Path
 
-## Status in this release
+## Status
 
-**There is no GPU execution.** Core ships the `GpuBackend` SPI, capability detection (`GpuStatus.detect`), and the
-wiring that advertises `GPU` for an algorithm only when a detected backend supports it. No backend
-implementation ships:
+Core ships the `GpuBackend` SPI, capability detection (`GpuStatus.detect`) and **GPU dispatch in the local engine**,
+but no backend, so the core library has no native dependency. The DistriCompute application provides one: the CUDA
+backend in its `gpu/cuda` module (see the application's `docs/gpu-cuda.md`), which implements `matrix.multiply`,
+`matrix.add`, `image.mandelbrot` and `numeric.monte-carlo`.
 
-* the development and CI environments have no GPU (GitHub-hosted runners have none), so a backend could not be
-  validated;
-* the rule is that an operation is never labelled GPU-accelerated unless it really runs on a GPU.
+How the engine runs a `GPU` task:
 
-What this means in practice:
+* `checkMode` resolves the backend for the algorithm (`GpuStatus.backendFor`); without one the task fails with
+  `UNSUPPORTED_EXECUTION_MODE` and the detection summary. It is never run on the CPU under a GPU label.
+* Like `SEQUENTIAL_CPU`, a GPU task runs on one host thread and is not partitioned (`maxThreads` other than 1 or
+  partitioning options are `INCONSISTENT`).
+* The input is prepared on the CPU, then `GpuBackend.executeTimed` runs it and returns the result with its
+  host-to-device, kernel and device-to-host times. They are stored as `partitioningNanos`, `computeNanos` and
+  `aggregationNanos`; `executionNanos` covers all three.
+* The result is verified on the CPU with the algorithm's own verifier; a failure is `VERIFICATION_FAILED` ("GPU
+  result failed CPU verification"). The result summary records `gpuBackend` and `gpuDevice`.
 
-* `AlgorithmCapabilities.gpu` is `false` for every algorithm, and `GPU` is never in `supportedModes`.
-* A task requesting `GPU` fails with `UNSUPPORTED_EXECUTION_MODE` and the detection summary, for example "No GPU
-  backend is installed".
-* The strategy advisor marks `GPU` (and `HYBRID`) as `UNSUPPORTED` and gives the reason.
-* The application stays fully functional without a GPU.
+Without a backend everything behaves as before: `AlgorithmCapabilities.gpu` is `false`, `GPU` is not in
+`supportedModes`, the strategy advisor marks it `UNSUPPORTED` with the reason, and the application stays fully
+functional. Tests cover detection (no backend, missing native library, detection-only double) and the dispatch
+(`GpuExecutionTest`, with a CPU-emulating double that exists only in test code).
 
-Tests cover detection with no backend, a backend whose native library is missing (`UnsatisfiedLinkError` becomes
-an unavailability reason, never a crash), and a detection-only test double. The test double shows that `GPU` is
-advertised only for the algorithms a backend supports. The double executes nothing and exists only in test code.
+The history below records how the technology was chosen; the CUDA backend went the FFM route (Java 22+), which needs
+no JNI library and no fixed CUDA version, instead of JOCL.
 
 ## Java GPU technologies considered
 
