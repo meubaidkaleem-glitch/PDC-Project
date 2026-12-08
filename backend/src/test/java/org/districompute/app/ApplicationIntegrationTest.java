@@ -833,7 +833,11 @@ abstract class ApplicationIntegrationTest {
         assertEquals(1.0, matrix.path("modes").get(0).path("speedup").asDouble(), 1e-9);
         assertTrue(matrix.path("modes").get(1).path("efficiency").isNumber(), "threads report efficiency");
         assertTrue(matrix.path("fastest").isString(), matrix.toString());
-        assertEquals(4, strategy.path("ranking").size(), "every compared mode is ranked: " + strategy);
+        // Only modes that ran for at least one algorithm are ranked; GPU without a GPU and workers without workers
+        // stay in "modes" (asked for) and "skipped" (why not), not in the ranking.
+        assertEquals(2 + (workersUp ? 1 : 0) + (gpu ? 1 : 0), strategy.path("ranking").size(),
+                "every mode that ran is ranked: " + strategy);
+        strategy.path("ranking").forEach(r -> assertTrue(r.path("measured").asInt() > 0, r.toString()));
         String skipped = strategy.path("skipped").toString();
         assertTrue(skipped.contains("Insertion sort, parallel CPU: Core does not implement"), skipped);
         assertEquals(!gpu, skipped.contains("Matrix multiplication (cache-blocked), GPU:"), skipped);
