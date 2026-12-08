@@ -1,5 +1,5 @@
-DistriCompute @VERSION@: run, measure and compare sequential, multithreaded and distributed computations from your
-browser. This release packages the application branch `feature/application-gui` at @COMMIT@ with the pinned
+DistriCompute @VERSION@: run, measure and compare sequential, multithreaded, distributed and GPU computations from
+your browser. GPU mode needs an NVIDIA GPU with its driver; without one it is shown as unavailable, with the reason. This release packages the application branch `feature/application-gui` at @COMMIT@ with the pinned
 DistriCompute-Core and DistriCompute-Distributed.
 What is new in this version: see the
 [changelog](https://github.com/meubaidkaleem-glitch/PDC-Project/blob/v@VERSION@/CHANGELOG.md).
@@ -12,7 +12,7 @@ What is new in this version: see the
 3. Your browser opens DistriCompute. Sign in with the user and password shown in the DistriCompute window, then
    change the password in Settings.
 
-Keep the window open while you use it; close it to stop. Java, a database and the workers are included and run only
+Keep the window open while you use it; close it to stop. Java 25, a database and the workers are included and run only
 on your computer (127.0.0.1). Your data is kept in `%LOCALAPPDATA%\DistriCompute\data`.
 
 ## Install on Linux (x86-64)
