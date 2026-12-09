@@ -42,6 +42,9 @@ nothing has to be installed. The window shows the address and the password for t
 - Compare experiments: speedup, efficiency, Amdahl's law and the Karp–Flatt metric, throughput, every run's time,
   the GPU's transfer and kernel time, and an overview of the fastest strategy for every workload, with the caveats
   that apply; run benchmark batches one experiment after another.
+- Run your own Java programs (New task › Your programs): compiled, run in a sandboxed JVM with their output shown,
+  and compared serially, in parallel, on the workers and with JVM settings; or several algorithms for the same job
+  compared at growing sizes, with a recommendation of the best ([docs/program-lab.md](docs/program-lab.md)).
 - Compare strategies automatically: a **strategy comparison** runs several algorithms sequentially, in parallel,
   on the workers and on the GPU, and reports each one's speedups, the fastest strategy and a ranking across them.
 - Run on a Google Colab GPU: [colab/DistriCompute_GPU_Colab.ipynb](colab/DistriCompute_GPU_Colab.ipynb) builds the
@@ -114,6 +117,7 @@ checks the Docker Compose deployment. [docs/testing.md](docs/testing.md) describ
 | [docs/analysis.md](docs/analysis.md) | Comparison: basis, baseline, speedup, efficiency, breakdown, compatibility checks |
 | [docs/studies.md](docs/studies.md) | Strategy, scaling and complexity studies: how they run, the analysis, findings, API, an example |
 | [docs/gpu-cuda.md](docs/gpu-cuda.md) | GPU execution with CUDA: how it works, exactness, measurements, Google Colab |
+| [docs/program-lab.md](docs/program-lab.md) | Your programs: compile, run and compare your own Java programs; safety; API |
 | [docs/plugins.md](docs/plugins.md) | Adding algorithms as plug-ins; the example `plugins/collatz` |
 | [docs/reports.md](docs/reports.md) | Experiment, comparison and study reports, history export: contents and formats |
 | [docs/fault-lab.md](docs/fault-lab.md) | Fault lab: isolation, scenarios, outcome, measured behaviour |

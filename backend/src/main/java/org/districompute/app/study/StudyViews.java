@@ -58,8 +58,25 @@ public final class StudyViews {
      * @param mode execution mode
      * @param level threads or workers (scaling), or {@code null} for the sequential baseline and complexity points
      * @param size problem size (complexity), or {@code null}
+     * @param variant program studies: the algorithm variant, or the JVM setting of a {@code main} program, else
+     *     {@code null}
      */
-    public record StudyPoint(int position, String label, String algorithm, String mode, Integer level, Long size) {
+    public record StudyPoint(int position, String label, String algorithm, String mode, Integer level, Long size,
+            String variant) {
+
+        /**
+         * A point without a variant.
+         *
+         * @param position batch position
+         * @param label description
+         * @param algorithm algorithm
+         * @param mode mode
+         * @param level threads or workers
+         * @param size problem size
+         */
+        public StudyPoint(int position, String label, String algorithm, String mode, Integer level, Long size) {
+            this(position, label, algorithm, mode, level, size, null);
+        }
     }
 
     /**
@@ -77,12 +94,95 @@ public final class StudyViews {
      * @param localCores processors of the application's machine when the study was created
      * @param points the experiments, in batch order
      * @param modes strategy: the modes compared, in order ({@code null} for other kinds)
-     * @param skipped strategy: why some algorithm and mode pairs were not run ({@code null} for other kinds)
+     * @param skipped strategy and program: why some points were not run ({@code null} for other kinds)
+     * @param program program: which program was compared ({@code null} for other kinds)
      */
     public record StudyDefinition(StudyKind kind, int repetitions, int warmUpRuns, TaskDraft task, List<Integer> levels,
             boolean includeSequential, List<String> algorithms, Map<String, List<Long>> sizes,
             Map<String, Map<String, Object>> parameters, int localCores, List<StudyPoint> points, List<String> modes,
-            List<String> skipped) {
+            List<String> skipped, ProgramDefinition program) {
+
+        /**
+         * A definition of a study that is not a program comparison.
+         *
+         * @param kind kind
+         * @param repetitions measured runs
+         * @param warmUpRuns warm-up runs
+         * @param task scaling task
+         * @param levels scaling levels
+         * @param includeSequential scaling baseline
+         * @param algorithms algorithms
+         * @param sizes sizes
+         * @param parameters parameters
+         * @param localCores processors
+         * @param points points
+         * @param modes strategy modes
+         * @param skipped strategy skips
+         */
+        public StudyDefinition(StudyKind kind, int repetitions, int warmUpRuns, TaskDraft task, List<Integer> levels,
+                boolean includeSequential, List<String> algorithms, Map<String, List<Long>> sizes,
+                Map<String, Map<String, Object>> parameters, int localCores, List<StudyPoint> points,
+                List<String> modes, List<String> skipped) {
+            this(kind, repetitions, warmUpRuns, task, levels, includeSequential, algorithms, sizes, parameters,
+                    localCores, points, modes, skipped, null);
+        }
+    }
+
+    /**
+     * The program a program comparison ran.
+     *
+     * @param programId the saved program
+     * @param programName its name at the time
+     * @param kind {@code MAIN} or {@code BENCHMARK}
+     * @param entryClass the class that ran
+     * @param inputSets {@code MAIN}: number of argument lists
+     * @param variants {@code BENCHMARK}: variant names, in order
+     * @param variantKinds their kinds ({@code SEQUENTIAL}, {@code PARALLEL}, {@code DISTRIBUTED})
+     * @param sizes {@code BENCHMARK}: the sizes measured
+     * @param pinned whether serial runs could be pinned to one core on the server
+     */
+    public record ProgramDefinition(long programId, String programName, String kind, String entryClass,
+            int inputSets, List<String> variants, List<String> variantKinds, List<Integer> sizes, boolean pinned) {
+    }
+
+    /**
+     * One measured configuration of a program comparison.
+     *
+     * @param position batch position
+     * @param label description
+     * @param variant the algorithm variant, or the JVM setting
+     * @param mode execution mode
+     * @param threads threads of a parallel run
+     * @param size problem size ({@code BENCHMARK})
+     * @param status the experiment's status
+     * @param experimentId the experiment
+     * @param programMs the program's own time (fastest measured run): measured inside the JVM that ran it, so JVM
+     *     start-up is not included; for slices on workers, the slowest slice plus the merge
+     * @param endToEndMs Core's execution time of that run: JVM start-up, transfers and scheduling included
+     * @param speedup baseline time divided by {@code programMs}
+     * @param digest the result's digest
+     * @param matchesBaseline whether the result equals the baseline's
+     * @param preview the start of the output or a short rendering of the result
+     * @param error why it failed, or {@code null}
+     */
+    public record ProgramRow(int position, String label, String variant, String mode, Integer threads, Long size,
+            String status, String experimentId, Double programMs, Double endToEndMs, Double speedup, String digest,
+            Boolean matchesBaseline, String preview, String error) {
+    }
+
+    /**
+     * A program comparison's analysis.
+     *
+     * @param definition what ran
+     * @param baseline the row every speedup is measured against
+     * @param rows every configuration
+     * @param growth {@code BENCHMARK}: each variant's time against the size, fitted to growth classes
+     * @param recommendation the best choice, in words
+     * @param resultsIdentical whether every completed configuration produced the same result
+     * @param gpu why GPU execution does not apply to user programs
+     */
+    public record ProgramView(ProgramDefinition definition, String baseline, List<ProgramRow> rows,
+            List<AlgorithmGrowth> growth, String recommendation, Boolean resultsIdentical, String gpu) {
     }
 
     /**
@@ -282,13 +382,14 @@ public final class StudyViews {
      * @param scaling scaling analysis, or {@code null}
      * @param complexity complexity analysis, or {@code null}
      * @param strategy strategy comparison, or {@code null}
+     * @param program program comparison, or {@code null}
      * @param findings the findings
      * @param computedAt when the analysis was computed
      */
     public record StudyView(String id, String name, StudyKind kind, String owner, Instant createdAt, String status,
             String batchId, Map<String, Integer> counts, int repetitions, int warmUpRuns, boolean complete, String basis,
             List<PointResult> points, ScalingView scaling, ComplexityView complexity, StrategyView strategy,
-            List<Finding> findings, Instant computedAt) {
+            ProgramView program, List<Finding> findings, Instant computedAt) {
     }
 
     /**

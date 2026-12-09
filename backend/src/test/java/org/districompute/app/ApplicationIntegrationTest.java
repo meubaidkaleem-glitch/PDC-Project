@@ -869,6 +869,54 @@ abstract class ApplicationIntegrationTest {
                 invalid.body());
     }
 
+    @Test
+    void usersRunAndCompareTheirOwnProgramsOnceEnabled() {
+        String source = """
+                public class Squares {
+                    public static void main(String[] args) {
+                        long n = Long.parseLong(args[0]), sum = 0;
+                        for (long i = 1; i <= n; i++) sum += i * i;
+                        System.out.println("sum=" + sum);
+                    }
+                }
+                """;
+        Response off = alice.post("/api/v1/programs/run", Map.of("source", source, "arguments", "10"));
+        assertEquals(403, off.status(), "off until an administrator enables it");
+        assertEquals(200, admin.patch("/api/v1/settings", Map.of("userProgramsEnabled", true)).status());
+        try {
+            Response forbidden = alice.post("/api/v1/programs/check", Map.of("source",
+                    "public class E { public static void main(String[] a) throws Exception { "
+                            + "new java.net.Socket(\"example.org\", 80); } }"));
+            assertFalse(forbidden.json().path("ok").asBoolean());
+            assertTrue(forbidden.body().contains("java.net.Socket"), forbidden.body());
+
+            Response run = alice.post("/api/v1/programs/run", Map.of("source", source, "arguments", "1000"));
+            assertTrue(run.json().path("ok").asBoolean(), run.body());
+            assertEquals("sum=333833500", run.json().path("stdout").stringValue().strip());
+
+            Response saved = alice.post("/api/v1/programs", Map.of("name", "Squares", "source", source,
+                    "arguments", "200000\n300000"));
+            assertEquals(201, saved.status(), saved.body());
+            assertEquals("MAIN", saved.json().path("kind").stringValue());
+            long id = saved.json().path("id").asLong();
+            assertEquals(404, anotherUser().get("/api/v1/programs/" + id).status(), "programs are private");
+            Response compared = alice.post("/api/v1/programs/" + id + "/compare", Map.of("modes",
+                    List.of("SEQUENTIAL_CPU", "MULTITHREADED_CPU"), "gcVariants", false, "repetitions", 1));
+            assertEquals(202, compared.status(), compared.body());
+            JsonNode study = awaitStudy(alice, compared.json().path("id").stringValue());
+            assertEquals("COMPLETED", study.path("status").stringValue(), study.toString());
+            JsonNode program = study.path("program");
+            assertTrue(program.path("resultsIdentical").asBoolean(), program.toString());
+            assertEquals(2, program.path("rows").size());
+            program.path("rows").forEach(r -> assertTrue(r.path("programMs").asDouble() >= 0, r.toString()));
+            assertEquals(1.0, program.path("rows").get(0).path("speedup").asDouble(), 1e-9, "serial is the baseline");
+            assertTrue(study.toString().contains("CUDA"), "explains why GPU does not apply");
+            assertFalse(alice.get("/api/v1/algorithms").body().contains("program.main"), "not a catalog task");
+        } finally {
+            admin.patch("/api/v1/settings", Map.of("userProgramsEnabled", false));
+        }
+    }
+
     private static JsonNode awaitStudy(ApiClient client, String id) {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(180);
         while (true) {

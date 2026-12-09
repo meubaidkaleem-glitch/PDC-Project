@@ -58,7 +58,9 @@ public class CatalogService {
      * @return algorithms, by category and name
      */
     public List<AlgorithmView> algorithms() {
-        return registry.catalog().stream().map(this::view)
+        // program.* run users' own programs; they are started from Your programs, not offered as catalog tasks.
+        return registry.catalog().stream().filter(i -> !i.descriptor().id().value().startsWith("program."))
+                .map(this::view)
                 .sorted(Comparator.comparing(AlgorithmView::category).thenComparing(AlgorithmView::displayName))
                 .toList();
     }

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!--
+    Program Lab (docs/program-lab.md): users' own Java programs, compiled, checked and run in a separate, short-lived
+    JVM, and compared sequentially, on threads, on workers and with different JVM settings.
+
+      org.districompute.program          the API user programs compile against (Benchmark, @Variant, Parallel)
+      org.districompute.program.runner   the child-JVM runner, the bytecode allow-list, the launcher, the compiler
+      org.districompute.program.core     Core algorithms program.main and program.variant, so that programs use
+                                         Core's engine and Distributed's workers like any other algorithm
+
+    The jar is self-contained for the child JVM: the runner and the API need nothing but the JDK.
+  -->
+  <groupId>org.districompute</groupId>
+  <artifactId>districompute-program-lab</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>DistriCompute Program Lab</name>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>21</maven.compiler.release>
+    <districompute.version>0.1.0-SNAPSHOT</districompute.version>
+    <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
+    <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
+    <junit.version>5.14.4</junit.version>
+    <slf4j.version>2.0.17</slf4j.version>
+    <ecj.version>3.47.0</ecj.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.districompute</groupId>
+      <artifactId>districompute-core</artifactId>
+      <version>${districompute.version}</version>
+      <!-- The application and the workers provide Core. -->
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <!-- Compiles user programs where no JDK compiler exists (the JRE in the Docker images and standalone packages). -->
+      <groupId>org.eclipse.jdt</groupId>
+      <artifactId>ecj</artifactId>
+      <version>${ecj.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <version>${slf4j.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-simple</artifactId>
+      <version>${slf4j.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>${maven-compiler-plugin.version}</version>
+        <configuration>
+          <compilerArgs>
+            <arg>-Xlint:all,-processing,-serial</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>${maven-surefire-plugin.version}</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -16,6 +16,14 @@ public interface ExperimentResultRepository extends JpaRepository<ExperimentResu
     List<ExperimentResult> findByExperimentIdOrderByRunIdAsc(String experimentId);
 
     /**
+     * Results of several experiments.
+     *
+     * @param experimentIds experiments
+     * @return their results
+     */
+    List<ExperimentResult> findByExperimentIdIn(java.util.Collection<String> experimentIds);
+
+    /**
      * The result of a run.
      *
      * @param runId run

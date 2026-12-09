@@ -8,6 +8,7 @@ import { AdvisorPanel } from '../components/AdvisorPanel';
 import { EMPTY_PARAMETERS, ParameterForm, toDraftParameters } from '../components/ParameterForm';
 import type { ParameterState } from '../components/ParameterForm';
 import { Badge, Button, Card, ErrorState, Field, Notice, PageHeader, SelectInput, Spinner, TextArea, TextInput, cx } from '../components/ui';
+import { ProgramsPanel, TaskTabs } from './ProgramsPanel';
 import { usePreferences } from '../lib/preferences';
 import { MODE_LABELS, POLICIES } from '../lib/labels';
 
@@ -28,7 +29,13 @@ const ADVANCED_SETTINGS: { key: NumericSetting; label: string; hint: string; mod
   { key: 'maxMemoryMb', label: 'Memory cap (MiB)', hint: 'Core rejects runs estimated above it', modes: ['SEQUENTIAL_CPU', 'MULTITHREADED_CPU', 'DISTRIBUTED_CPU'] },
 ];
 
+/** Catalog algorithms or your own programs (Program Lab), switched by ?tab=programs. */
 export function NewTaskPage() {
+  const [search] = useSearchParams();
+  return search.get('tab') === 'programs' ? <ProgramsPanel /> : <CatalogTaskPage />;
+}
+
+function CatalogTaskPage() {
   const { level } = usePreferences();
   const advanced = level === 'advanced';
   const navigate = useNavigate();
@@ -172,6 +179,7 @@ export function NewTaskPage() {
     <>
       <PageHeader title="New task" description={advanced ? 'Advanced mode: every execution setting is available.'
         : 'Beginner mode: choose what to compute, analyse it, and run it with the recommended strategy. Switch to advanced mode at the top for more control.'} />
+      <TaskTabs value="catalog" />
 
       {templates.data && templates.data.length > 0 && (
         <div className="mb-4 max-w-md">

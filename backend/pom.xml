@@ -69,6 +69,12 @@
         </exclusion>
       </exclusions>
     </dependency>
+    <!-- Program Lab (docs/program-lab.md): users' own Java programs, compiled and run in separate JVMs. -->
+    <dependency>
+      <groupId>org.districompute</groupId>
+      <artifactId>districompute-program-lab</artifactId>
+      <version>${districompute.version}</version>
+    </dependency>
     <!-- Example algorithm plug-in (docs/plugins.md): on the class path, so Core lists it under custom algorithms. -->
     <dependency>
       <groupId>org.districompute</groupId>

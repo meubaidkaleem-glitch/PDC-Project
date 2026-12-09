@@ -628,7 +628,7 @@ export interface Template {
 
 // Scaling and complexity studies (docs/studies.md)
 
-export type StudyKind = 'SCALING' | 'COMPLEXITY' | 'STRATEGY';
+export type StudyKind = 'SCALING' | 'COMPLEXITY' | 'STRATEGY' | 'PROGRAM';
 export type FindingSeverity = 'INFO' | 'NOTE' | 'WARNING';
 export type GrowthVerdict = 'CONSISTENT' | 'GROWS_FASTER' | 'GROWS_SLOWER' | 'INSUFFICIENT_DATA';
 
@@ -801,6 +801,7 @@ export interface StudyView {
   scaling: ScalingAnalysis | null;
   complexity: { algorithms: AlgorithmGrowth[]; comparison: SizeComparison[] } | null;
   strategy: StrategyAnalysis | null;
+  program: ProgramAnalysis | null;
   findings: Finding[];
   computedAt: string;
 }
@@ -814,4 +815,120 @@ export interface StudySummary {
   status: BatchView['status'];
   experiments: number;
   subject: string;
+}
+
+// Program Lab (docs/program-lab.md)
+
+export type ProgramKind = 'MAIN' | 'BENCHMARK';
+
+export interface ProgramStatus {
+  enabled: boolean;
+  compiler: 'javac' | 'ecj';
+  pinning: boolean;
+  processors: number;
+  workersRunningPrograms: number;
+}
+
+export interface ProgramExample {
+  id: string;
+  title: string;
+  kind: ProgramKind;
+  description: string;
+  source: string;
+  stdin: string;
+  arguments: string;
+}
+
+export interface ProgramSummary {
+  id: number;
+  name: string;
+  kind: ProgramKind | null;
+  updatedAt: string;
+}
+
+export interface SavedProgram extends ProgramSummary {
+  entryClass: string | null;
+  source: string;
+  stdin: string | null;
+  arguments: string | null;
+  createdAt: string;
+}
+
+export interface CompilerMessage {
+  kind: 'ERROR' | 'WARNING' | 'FORBIDDEN';
+  line: number;
+  column: number;
+  message: string;
+}
+
+export interface VariantCheck {
+  name: string;
+  kind: 'SEQUENTIAL' | 'PARALLEL' | 'DISTRIBUTED';
+  timeMs: number | null;
+  digest: string | null;
+  preview: string | null;
+  matchesFirst: boolean | null;
+}
+
+export interface ProgramCheck {
+  ok: boolean;
+  kind: ProgramKind | null;
+  entryClass: string | null;
+  compiler: string;
+  messages: CompilerMessage[];
+  variants: VariantCheck[];
+  size: number | null;
+  error: string | null;
+}
+
+export interface ProgramRun {
+  ok: boolean;
+  messages: CompilerMessage[];
+  exitCode: number | null;
+  timedOut: boolean;
+  stdout: string;
+  stderr: string;
+  programMs: number | null;
+  wallMs: number | null;
+  error: string | null;
+}
+
+export interface ProgramDefinition {
+  programId: number;
+  programName: string;
+  kind: ProgramKind;
+  entryClass: string;
+  inputSets: number;
+  variants: string[];
+  variantKinds: string[];
+  sizes: number[];
+  pinned: boolean;
+}
+
+export interface ProgramRow {
+  position: number;
+  label: string;
+  variant: string | null;
+  mode: ExecutionMode;
+  threads: number | null;
+  size: number | null;
+  status: string;
+  experimentId: string | null;
+  programMs: number | null;
+  endToEndMs: number | null;
+  speedup: number | null;
+  digest: string | null;
+  matchesBaseline: boolean | null;
+  preview: string | null;
+  error: string | null;
+}
+
+export interface ProgramAnalysis {
+  definition: ProgramDefinition;
+  baseline: string | null;
+  rows: ProgramRow[];
+  growth: AlgorithmGrowth[];
+  recommendation: string | null;
+  resultsIdentical: boolean | null;
+  gpu: string;
 }

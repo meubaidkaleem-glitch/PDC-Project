@@ -101,6 +101,17 @@ public class TaskFactory {
                         "No algorithm '" + draft.algorithm() + "' is registered in DistriCompute-Core"))));
         ExecutionMode mode = ExecutionMode.valueOf(draft.execution().mode());
         checkMode(info, mode, violations);
+        if (draft.algorithm().startsWith("program.")) {
+            // Users' own programs (Program Lab) run only for the user who registered them.
+            Object spec = draft.parameters().get("spec");
+            long id = spec instanceof Number n ? n.longValue() : -1;
+            boolean own = org.districompute.program.core.ProgramStore.find(id)
+                    .map(p -> p.ownerId() == owner.getId()).orElse(false);
+            if (!own) {
+                violations.add(new FieldViolation("parameters.spec", "NOT_YOUR_PROGRAM", "Programs run from Your "
+                        + "programs; this one is not loaded for you (it may predate a restart)"));
+            }
+        }
 
         Map<String, Object> parameters = ParameterValues.normalize(draft.parameters());
         Map<String, Object> stored = new LinkedHashMap<>(parameters);

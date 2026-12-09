@@ -28,9 +28,9 @@ fi
 
 echo "== CUDA GPU backend and example plug-in (gpu/cuda, plugins/collatz; GPU mode needs Java 22+ and an NVIDIA GPU at run time)"
 if [ "$SKIP_TESTS" = 1 ]; then
-  ./mvnw -B -ntp install -pl gpu/cuda,plugins/collatz -DskipTests
+  ./mvnw -B -ntp install -pl gpu/cuda,plugins/collatz,program/lab -DskipTests
 else
-  ./mvnw -B -ntp install -pl gpu/cuda,plugins/collatz
+  ./mvnw -B -ntp install -pl gpu/cuda,plugins/collatz,program/lab
 fi
 
 PROFILE=""

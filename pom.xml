@@ -12,6 +12,7 @@
       components/distributed/distributed  DistriCompute-Distributed (Contributor 2), submodule
       gpu/cuda                            CUDA implementation of Core's GpuBackend (docs/gpu-cuda.md)
       plugins/collatz                     Example algorithm plug-in (docs/plugins.md)
+      program/lab                         Program Lab: users' own programs (docs/program-lab.md)
       backend                             Spring Boot application (Contributor 3)
 
     The component POMs are used unchanged; this file only lists them as modules.
@@ -28,6 +29,7 @@
     <module>components/distributed/distributed</module>
     <module>gpu/cuda</module>
     <module>plugins/collatz</module>
+    <module>program/lab</module>
     <module>backend</module>
   </modules>
 </project>

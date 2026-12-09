@@ -17,6 +17,8 @@ import org.districompute.app.study.StudyViews.StrategyView;
 import org.districompute.app.study.StudyViews.Finding;
 import org.districompute.app.study.StudyViews.FitView;
 import org.districompute.app.study.StudyViews.PointResult;
+import org.districompute.app.study.StudyViews.ProgramRow;
+import org.districompute.app.study.StudyViews.ProgramView;
 import org.districompute.app.study.StudyViews.ScalingView;
 import org.districompute.app.study.StudyViews.SeriesView;
 import org.districompute.app.study.StudyViews.SizeComparison;
@@ -74,13 +76,15 @@ final class StudyReports {
     static byte[] pdf(StudyView study, String footer, Calendar created, Instant now) {
         boolean scaling = study.scaling() != null;
         boolean strategy = study.strategy() != null;
-        String subject = scaling ? study.points().get(0).algorithm() + ", " + study.scaling().unit()
+        boolean program = study.program() != null;
+        String subject = program ? study.program().definition().programName() : scaling ? study.points().get(0).algorithm() + ", " + study.scaling().unit()
                 : strategy ? String.join(", ", study.strategy().algorithms().stream()
                         .map(AlgorithmStrategy::algorithm).toList())
                 : String.join(", ", study.complexity().algorithms().stream().map(AlgorithmGrowth::algorithm)
                         .toList());
-        PdfReport pdf = new PdfReport(plain("Study report: " + study.name()), plain((scaling ? "Scaling study of "
-                : strategy ? "Strategy comparison of " : "Complexity study of ") + subject), footer, created);
+        PdfReport pdf = new PdfReport(plain("Study report: " + study.name()), plain((program ? "Program comparison: "
+                : scaling ? "Scaling study of " : strategy ? "Strategy comparison of " : "Complexity study of ")
+                + subject), footer, created);
         pdf.keyValues(List.of(kv("Study", study.id()), kv("Owner", study.owner()),
                 kv("Created", READABLE.format(study.createdAt())), kv("Status", study.status() + (study.complete()
                         ? "" : " (the analysis is provisional)")),
@@ -99,7 +103,9 @@ final class StudyReports {
                 }
             }
         }
-        if (scaling) {
+        if (program) {
+            programSections(pdf, study.program());
+        } else if (scaling) {
             scalingSections(pdf, study.scaling(), study.points());
         } else if (strategy) {
             strategySections(pdf, study.strategy());
@@ -115,7 +121,7 @@ final class StudyReports {
         pdf.table(new String[] {"#", "Point", "Status", "Runs", "Experiment"}, new float[] {4, 30, 12, 7, 47},
                 rows, false, false, false, false, true);
         pdf.heading("Method");
-        method(pdf, scaling, strategy);
+        method(pdf, scaling, strategy || program);
         if (strategy) {
             pdf.paragraph("A strategy comparison runs every algorithm with the same parameters in each execution "
                     + "mode: sequentially on one core (the baseline), on all the server's threads, on the connected "
@@ -164,6 +170,27 @@ final class StudyReports {
             pdf.heading("Not run here");
             s.skipped().forEach(line -> pdf.bullet(plain(line)));
         }
+    }
+
+    private static void programSections(PdfReport pdf, ProgramView p) {
+        pdf.heading("Configurations compared");
+        if (p.recommendation() != null) {
+            pdf.paragraph(plain("Recommendation: " + p.recommendation()));
+        }
+        List<String[]> rows = new ArrayList<>();
+        for (ProgramRow r : p.rows()) {
+            rows.add(new String[] {plain(r.label()), r.status().toLowerCase(Locale.ROOT),
+                r.programMs() == null ? "-" : millis(r.programMs()),
+                r.endToEndMs() == null ? "-" : millis(r.endToEndMs()),
+                r.speedup() == null ? "-" : String.format(Locale.ROOT, "%.2fx", r.speedup()),
+                r.matchesBaseline() == null ? "-" : r.matchesBaseline() ? "same" : "DIFFERENT"});
+        }
+        pdf.table(new String[] {"Configuration", "Status", "Program time", "End to end", "Speedup", "Result"},
+                new float[] {40, 11, 13, 13, 11, 12}, rows);
+        pdf.paragraph("Program time is measured inside the JVM that ran the program (starting it is not counted); "
+                + "end to end is Core's execution time of the run. Speedups are against " + plain(p.baseline() == null
+                        ? "the first configuration" : p.baseline()) + ".");
+        pdf.paragraph(plain(p.gpu()));
     }
 
     /** Mode names as the strategy study shows them. */

@@ -1,7 +1,6 @@
 package org.districompute.app.settings;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import java.util.Map;
 import org.districompute.app.security.CurrentUser;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,9 +32,10 @@ public class SettingsController {
     /**
      * A settings change.
      *
-     * @param schedulingPolicy the coordinator's default scheduling policy
+     * @param schedulingPolicy the coordinator's default scheduling policy, or {@code null} to keep it
+     * @param userProgramsEnabled whether users may run their own programs (Program Lab), or {@code null}
      */
-    public record SettingsChange(@NotBlank String schedulingPolicy) {
+    public record SettingsChange(String schedulingPolicy, Boolean userProgramsEnabled) {
     }
 
     /**
@@ -47,6 +47,14 @@ public class SettingsController {
     @PatchMapping
     @PreAuthorize("hasRole('ADMIN')")
     public Map<String, Object> update(@Valid @RequestBody SettingsChange change) {
-        return settings.setSchedulingPolicy(change.schedulingPolicy(), currentUser.require().getUsername(), true);
+        String user = currentUser.require().getUsername();
+        Map<String, Object> view = settings.view(true);
+        if (change.userProgramsEnabled() != null) {
+            view = settings.setProgramsEnabled(change.userProgramsEnabled(), user, true);
+        }
+        if (change.schedulingPolicy() != null && !change.schedulingPolicy().isBlank()) {
+            view = settings.setSchedulingPolicy(change.schedulingPolicy(), user, true);
+        }
+        return view;
     }
 }

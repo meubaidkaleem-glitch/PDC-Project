@@ -31,6 +31,8 @@ public class CoordinatorConfiguration {
      */
     @Bean
     AlgorithmRegistry algorithmRegistry() {
+        // The application coordinates user programs (Program Lab); see DistriComputeApplication.main.
+        System.setProperty("districompute.programs.enabled", "true");
         return AlgorithmRegistry.loadDefault();
     }
 

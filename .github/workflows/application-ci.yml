@@ -82,7 +82,7 @@ jobs:
         run: for attempt in 1 2 3 4 5; do ./mvnw -B -v > /dev/null && exit 0; sleep $((attempt * 20)); done; exit 1
 
       - name: Build Core and Distributed from the submodules (their own quality gates)
-        run: ./mvnw -B -ntp install -pl components/core,components/distributed/distributed,gpu/cuda,plugins/collatz -DskipTests
+        run: ./mvnw -B -ntp install -pl components/core,components/distributed/distributed,gpu/cuda,plugins/collatz,program/lab -DskipTests
 
       - name: Download the built interface
         uses: actions/download-artifact@v4
@@ -145,7 +145,7 @@ jobs:
           path: frontend/dist
       - name: Build the components (worker jar) and the backend jar with the interface
         run: |
-          ./mvnw -B -ntp install -pl components/core,components/distributed/distributed,gpu/cuda,plugins/collatz -DskipTests
+          ./mvnw -B -ntp install -pl components/core,components/distributed/distributed,gpu/cuda,plugins/collatz,program/lab -DskipTests
           ./mvnw -B -ntp package -pl backend -Pwith-frontend -DskipTests
       - name: Install Playwright and Chromium
         working-directory: frontend
@@ -202,7 +202,7 @@ jobs:
           path: frontend/dist
       - name: Build the jars the images package
         run: |
-          ./mvnw -B -ntp install -pl components/core,components/distributed/distributed,gpu/cuda,plugins/collatz -DskipTests
+          ./mvnw -B -ntp install -pl components/core,components/distributed/distributed,gpu/cuda,plugins/collatz,program/lab -DskipTests
           ./mvnw -B -ntp package -pl backend -Pwith-frontend -DskipTests
       - name: Compose smoke test (MySQL, application, two workers, one distributed experiment)
         env:

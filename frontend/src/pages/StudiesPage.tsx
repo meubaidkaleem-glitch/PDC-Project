@@ -16,7 +16,7 @@ const PARALLEL: { mode: ExecutionMode; label: string; unit: string }[] = [
   { mode: 'DISTRIBUTED_CPU', label: 'Connected workers', unit: 'workers' },
 ];
 
-const STUDY_KIND_LABELS: Record<StudyKind, string> = { SCALING: 'scaling', COMPLEXITY: 'complexity', STRATEGY: 'strategies' };
+const STUDY_KIND_LABELS: Record<StudyKind, string> = { SCALING: 'scaling', COMPLEXITY: 'complexity', STRATEGY: 'strategies', PROGRAM: 'your program' };
 
 /** Modes a strategy study can compare with the sequential baseline, in the order they run. */
 const COMPARED: { mode: ExecutionMode; label: string; hint: string }[] = [

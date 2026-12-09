@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AlertTriangle, FileText, Info, Lightbulb, Square } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import { useApi } from '../api/hooks';
-import type { AlgorithmGrowth, Finding, GrowthSeries, ScalingAnalysis, StrategyAnalysis, StudyView } from '../api/types';
+import type { AlgorithmGrowth, Finding, GrowthSeries, ProgramAnalysis, ScalingAnalysis, StrategyAnalysis, StudyView } from '../api/types';
 import { GrowthChart, MODE_COLORS, ScalingTimeChart, seriesColor, SpeedupChart, StrategySpeedupChart } from '../components/StudyCharts';
 import { Badge, Button, Card, EmptyState, ErrorState, Notice, PageHeader, ProgressBar, Spinner, Stat, StatusBadge, Table } from '../components/ui';
 import { formatBytes, formatDate, formatDuration } from '../lib/format';
@@ -52,7 +53,7 @@ export function StudyPage() {
       <PageHeader title={s.name}
         description={<span className="flex flex-wrap items-center gap-2">
           <StatusBadge status={s.status} />
-          <Badge tone="violet">{s.kind === 'SCALING' ? 'scaling study' : s.kind === 'STRATEGY' ? 'strategy comparison' : 'complexity study'}</Badge>
+          <Badge tone="violet">{s.kind === 'SCALING' ? 'scaling study' : s.kind === 'STRATEGY' ? 'strategy comparison' : s.kind === 'PROGRAM' ? 'program comparison' : 'complexity study'}</Badge>
           {/* One text run, so that wrapping never leaves a separator at the start of a line. */}
           <span>
             {s.points.length} experiments · {s.repetitions} measured run{s.repetitions === 1 ? '' : 's'} each after {s.warmUpRuns} warm-up
@@ -83,6 +84,7 @@ export function StudyPage() {
 
       <div className="space-y-4">
         <Findings findings={s.findings} />
+        {s.program && <Program program={s.program} />}
         {s.strategy && <Strategy strategy={s.strategy} />}
         {s.scaling && <Scaling scaling={s.scaling} />}
         {s.complexity && <Complexity study={s} />}
@@ -163,6 +165,73 @@ function Scaling({ scaling }: { scaling: ScalingAnalysis }) {
             </tr>))}</tbody>
         </Table>
       </Card>
+    </>
+  );
+}
+
+/** A program comparison (Program Lab): every configuration of the user's program, the recommendation, growth. */
+function Program({ program }: { program: ProgramAnalysis }) {
+  const d = program.definition;
+  const measured = program.rows.filter((r) => r.programMs !== null);
+  const fastest = measured.length ? measured.reduce((a, b) => (b.programMs! < a.programMs! ? b : a)) : undefined;
+  const chart = program.rows.filter((r) => r.speedup !== null && (d.kind === 'MAIN' || r.size === Math.max(...d.sizes)));
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Program" value={d.programName} hint={`${d.entryClass} · ${d.kind === 'MAIN' ? 'main()' : `${d.variants.length} algorithms`}`} />
+        <Stat label="Configurations" value={program.rows.length} hint={`${measured.length} measured so far`} />
+        <Stat label="Fastest" value={fastest ? formatDuration(fastest.programMs) : '—'} hint={fastest?.label ?? 'waiting for results'} tone="blue" />
+        <Stat label="Same result everywhere" value={program.resultsIdentical === null ? '—' : program.resultsIdentical ? 'yes' : 'no'}
+          hint={program.resultsIdentical === false ? 'see the findings' : 'compared by digest'} />
+      </div>
+      {program.recommendation && <Notice tone="blue"><span className="font-medium">Recommendation: </span>{program.recommendation}</Notice>}
+      {chart.length > 1 && (
+        <Card title="Speedup" subtitle={`Against ${program.baseline ?? 'the baseline'}${d.kind === 'BENCHMARK' ? `, at n = ${Math.max(...d.sizes).toLocaleString('en-US')}` : ''}; higher is faster`}>
+          <div className="h-72" role="img" aria-label={`Speedups: ${chart.map((r) => `${r.label} ${r.speedup!.toFixed(2)}×`).join(', ')}`}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chart.map((r) => ({ name: r.label, speedup: r.speedup }))} layout="vertical" margin={{ left: 8, right: 32 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--chart-ink)' }} tickFormatter={(v: number) => `${v}×`} />
+                <YAxis type="category" dataKey="name" width={260} tick={{ fontSize: 11, fill: 'var(--chart-ink)' }} />
+                <ReferenceLine x={1} stroke="var(--chart-ink)" strokeDasharray="4 4" />
+                <Tooltip formatter={(v) => [`${Number(v).toFixed(2)}×`, 'speedup']} />
+                <Bar dataKey="speedup" fill="var(--series-1)" isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      )}
+      <Card title="Configurations" subtitle="Program time is measured inside the JVM that ran it (start-up not counted), fastest measured run; end to end includes starting JVMs, transfers and scheduling">
+        <Table>
+          <thead><tr><th>Configuration</th><th>Status</th><th>Program time</th><th>End to end</th><th>Speedup</th><th>Result</th><th>Output / value</th><th /></tr></thead>
+          <tbody>{program.rows.map((r) => (
+            <tr key={r.position}>
+              <td className={fastest === r ? 'font-semibold text-emerald-700 dark:text-emerald-400' : ''}>{r.label}</td>
+              <td><StatusBadge status={r.status} /></td>
+              <td className="tabular-nums">{formatDuration(r.programMs)}</td>
+              <td className="tabular-nums">{formatDuration(r.endToEndMs)}</td>
+              <td className="tabular-nums">{r.speedup === null ? '—' : `${r.speedup.toFixed(2)}×`}</td>
+              <td>{r.matchesBaseline === null ? '—' : r.matchesBaseline ? <Badge tone="green">same</Badge> : <Badge tone="red">different</Badge>}</td>
+              <td className="max-w-xs"><span className="line-clamp-2 font-mono text-xs" title={r.preview ?? r.error ?? undefined}>{r.error ? <span className="text-rose-700 dark:text-rose-400">{r.error}</span> : r.preview ?? '—'}</span></td>
+              <td>{r.experimentId && <Link to={`/experiments/${r.experimentId}`} className="text-blue-700 hover:underline dark:text-blue-400">Open</Link>}</td>
+            </tr>))}</tbody>
+        </Table>
+      </Card>
+      {program.growth.length > 0 && (
+        <Card title="How each algorithm grows" subtitle="Sequential time against n on log-log axes, fitted to growth classes">
+          <Table>
+            <thead><tr><th>Algorithm</th><th>Measured exponent</th><th>Best fit</th><th>In words</th></tr></thead>
+            <tbody>{program.growth.map((g) => (
+              <tr key={g.algorithm}>
+                <td className="font-medium">{g.displayName}</td>
+                <td className="tabular-nums">{exponent(g.time.measuredExponent)}</td>
+                <td>{g.time.bestNotation ?? '—'}</td>
+                <td className="text-xs">{g.time.explanation}</td>
+              </tr>))}</tbody>
+          </Table>
+        </Card>
+      )}
+      <Notice tone="gray"><span className="font-medium">GPU: </span>{program.gpu}</Notice>
     </>
   );
 }

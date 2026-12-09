@@ -27,6 +27,7 @@ public class SettingsService {
 
     /** Key of the coordinator's default scheduling policy. */
     static final String POLICY = "coordinator.scheduling-policy";
+    static final String PROGRAMS = "programs.enabled";
     private static final Logger LOG = LoggerFactory.getLogger(SettingsService.class);
 
     private final AppSettingRepository settings;
@@ -67,6 +68,7 @@ public class SettingsService {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("schedulingPolicy", coordinator.schedulingPolicy().name());
         out.put("availablePolicies", coordinator.availablePolicies().stream().map(PolicyName::name).toList());
+        out.put("userProgramsEnabled", programsEnabled());
         settings.findById(POLICY).ifPresent(s -> {
             out.put("schedulingPolicyChangedBy", s.getUpdatedBy());
             out.put("schedulingPolicyChangedAt", s.getUpdatedAt());
@@ -110,6 +112,36 @@ public class SettingsService {
      * @param admin whether the caller is an administrator
      * @return the new view
      */
+    /**
+     * Whether users may run their own programs (Program Lab). Off until an administrator enables it.
+     *
+     * @return {@code true} if enabled
+     */
+    @Transactional(readOnly = true)
+    public boolean programsEnabled() {
+        return settings.findById(PROGRAMS).map(s -> "true".equals(s.getSettingValue())).orElse(false);
+    }
+
+    /**
+     * Enables or disables users' own programs.
+     *
+     * @param enabled the new value
+     * @param username who changed it
+     * @param admin whether the caller is an administrator
+     * @return the new settings
+     */
+    @Transactional
+    public Map<String, Object> setProgramsEnabled(boolean enabled, String username, boolean admin) {
+        boolean previous = programsEnabled();
+        AppSetting setting = settings.findById(PROGRAMS).orElseGet(() -> new AppSetting(PROGRAMS));
+        setting.setSettingValue(Boolean.toString(enabled));
+        setting.setUpdatedBy(username);
+        setting.setUpdatedAt(clock.instant());
+        settings.save(setting);
+        audit.record(username, "SETTING_CHANGED", "SETTING", PROGRAMS, previous + " -> " + enabled, null);
+        return view(admin);
+    }
+
     @Transactional
     public Map<String, Object> setSchedulingPolicy(String policy, String username, boolean admin) {
         PolicyName name;

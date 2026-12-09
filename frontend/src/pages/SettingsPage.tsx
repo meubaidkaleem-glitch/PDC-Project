@@ -13,6 +13,7 @@ interface Settings {
   availablePolicies: string[];
   schedulingPolicyChangedBy?: string;
   schedulingPolicyChangedAt?: string;
+  userProgramsEnabled?: boolean;
   limits: Record<string, number>;
   server?: Record<string, string | number | boolean>;
 }
@@ -57,6 +58,7 @@ export function SettingsPage() {
         {settings.error && <ErrorState error={settings.error} onRetry={settings.reload} />}
         {settings.loading && !settings.data && <Spinner />}
         {settings.data && <ClusterCard settings={settings.data} admin={isAdmin} onSaved={settings.reload} />}
+        {settings.data && <ProgramsCard settings={settings.data} admin={isAdmin} onSaved={settings.reload} />}
         {settings.data && (
           <Card title="Limits" subtitle="Set in the server's configuration (docs/configuration.md)">
             <KeyValue items={Object.entries(settings.data.limits).map(([k, v]) => [LIMIT_LABELS[k]?.[0] ?? k, LIMIT_LABELS[k] ? LIMIT_LABELS[k][1](v) : String(v)])} />
@@ -174,6 +176,36 @@ function ClusterCard({ settings, admin, onSaved }: { settings: Settings; admin: 
       )}
       {settings.schedulingPolicyChangedBy && (
         <p className="mt-2 text-xs text-slate-500">Changed by {settings.schedulingPolicyChangedBy} on {formatDate(settings.schedulingPolicyChangedAt)}.</p>
+      )}
+      {error && <div className="mt-2"><ErrorState error={error} /></div>}
+    </Card>
+  );
+}
+
+/** The administrator's switch for users' own programs (Program Lab). */
+function ProgramsCard({ settings, admin, onSaved }: { settings: Settings; admin: boolean; onSaved: () => void }) {
+  const [error, setError] = useState<ApiError>();
+  const enabled = !!settings.userProgramsEnabled;
+
+  async function toggle() {
+    setError(undefined);
+    try {
+      await api('/api/v1/settings', { method: 'PATCH', body: { userProgramsEnabled: !enabled } });
+      onSaved();
+    } catch (e) {
+      setError(e instanceof ApiError ? e : new ApiError(0, 'UNKNOWN', String(e)));
+    }
+  }
+
+  return (
+    <Card title="Your programs" subtitle="Users compile and run their own Java programs (New task › Your programs)">
+      <p className="text-sm text-slate-700 dark:text-slate-300">
+        {enabled ? 'Enabled for every signed-in user.' : 'Switched off.'} Programs run in a separate, short-lived JVM with a memory cap, a time limit, an empty environment and no access to files, the network, processes or reflection. Enable it only when the users of this server are trusted.
+      </p>
+      {admin && (
+        <div className="mt-3">
+          <Button variant={enabled ? 'danger' : 'primary'} onClick={() => void toggle()}>{enabled ? 'Switch off' : 'Enable your programs'}</Button>
+        </div>
       )}
       {error && <div className="mt-2"><ErrorState error={error} /></div>}
     </Card>

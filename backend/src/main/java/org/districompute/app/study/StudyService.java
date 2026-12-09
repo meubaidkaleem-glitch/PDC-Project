@@ -31,6 +31,8 @@ import org.districompute.app.persistence.Enums.RunStatus;
 import org.districompute.app.persistence.Enums.StudyKind;
 import org.districompute.app.persistence.Experiment;
 import org.districompute.app.persistence.ExperimentRepository;
+import org.districompute.app.persistence.ExperimentResult;
+import org.districompute.app.persistence.ExperimentResultRepository;
 import org.districompute.app.persistence.ExperimentRun;
 import org.districompute.app.persistence.ExperimentRunRepository;
 import org.districompute.app.persistence.RunMetric;
@@ -49,6 +51,7 @@ import org.districompute.app.study.StudyViews.CreateStudy;
 import org.districompute.app.study.StudyViews.Finding;
 import org.districompute.app.study.StudyViews.FitView;
 import org.districompute.app.study.StudyViews.PointResult;
+import org.districompute.app.study.StudyViews.ProgramView;
 import org.districompute.app.study.StudyViews.ScalingView;
 import org.districompute.app.study.StudyViews.SeriesView;
 import org.districompute.app.study.StudyViews.SizeComparison;
@@ -110,6 +113,7 @@ public class StudyService {
     private final BatchService batches;
     private final ExperimentRepository experiments;
     private final ExperimentRunRepository runs;
+    private final ExperimentResultRepository results;
     private final RunMetricRepository metrics;
     private final AppUserRepository users;
     private final CatalogService catalog;
@@ -123,13 +127,14 @@ public class StudyService {
     private final Clock clock;
 
     StudyService(StudyRepository studies, BatchService batches, ExperimentRepository experiments,
-            ExperimentRunRepository runs, RunMetricRepository metrics, AppUserRepository users, CatalogService catalog,
+            ExperimentRunRepository runs, ExperimentResultRepository results, RunMetricRepository metrics, AppUserRepository users, CatalogService catalog,
             TaskFactory tasks, Coordinator coordinator, CurrentUser currentUser, AuditService audit, JsonSupport json,
             TransactionTemplate tx, AppProperties properties, Clock clock) {
         this.studies = studies;
         this.batches = batches;
         this.experiments = experiments;
         this.runs = runs;
+        this.results = results;
         this.metrics = metrics;
         this.users = users;
         this.catalog = catalog;
@@ -160,6 +165,8 @@ public class StudyService {
             case SCALING -> planScaling(request, repetitions, owner, admin);
             case COMPLEXITY -> planComplexity(request, repetitions);
             case STRATEGY -> planStrategy(request, repetitions, owner, admin);
+            case PROGRAM -> throw invalid("kind", "USE_PROGRAMS", "Program comparisons start from Your programs "
+                    + "(POST /api/v1/programs/{id}/compare)");
         };
         String name = request.name().strip();
         Study study = tx.execute(status -> {
@@ -168,6 +175,29 @@ public class StudyService {
                     batch.id(), json.write(planned.definition()), clock.instant()));
             audit.record(owner.getUsername(), "STUDY_CREATED", "STUDY", saved.getId(), request.kind() + ", "
                     + planned.items().size() + " experiments", null);
+            return saved;
+        });
+        return get(study.getId());
+    }
+
+    /**
+     * Submits a planned study (program comparisons, planned by the Program Lab) as one batch.
+     *
+     * @param name study name
+     * @param kind study kind
+     * @param items the experiments, in order
+     * @param definition the stored definition
+     * @return the study
+     */
+    public StudyView createPlanned(String name, StudyKind kind, List<BatchItem> items, StudyDefinition definition) {
+        AppUser owner = currentUser.require();
+        boolean admin = currentUser.isAdmin();
+        Study study = tx.execute(status -> {
+            BatchView batch = batches.create(new CreateBatch(name, items), owner, admin);
+            Study saved = studies.save(new Study(UUID.randomUUID().toString(), owner.getId(), name, kind, batch.id(),
+                    json.write(definition), clock.instant()));
+            audit.record(owner.getUsername(), "STUDY_CREATED", "STUDY", saved.getId(), kind + ", " + items.size()
+                    + " experiments", null);
             return saved;
         });
         return get(study.getId());
@@ -189,7 +219,8 @@ public class StudyService {
         return found.stream().map(s -> {
             StudyDefinition d = definition(s);
             BatchView batch = s.getBatchId() == null ? null : batches.get(s.getBatchId(), user, true);
-            String subject = d.kind() == StudyKind.SCALING ? d.task().algorithm() : String.join(", ", d.algorithms());
+            String subject = d.kind() == StudyKind.SCALING ? d.task().algorithm()
+                    : d.kind() == StudyKind.PROGRAM ? d.program().programName() : String.join(", ", d.algorithms());
             return new StudySummary(s.getId(), s.getName(), s.getKind(), names.computeIfAbsent(s.getOwnerId(),
                     this::username), s.getCreatedAt(), batch == null ? "DELETED" : batch.status(), d.points().size(),
                     subject);
@@ -580,7 +611,45 @@ public class StudyService {
         ScalingView scaling = null;
         ComplexityView complexity = null;
         StrategyView strategy = null;
-        if (definition.kind() == StudyKind.SCALING) {
+        ProgramView program = null;
+        if (definition.kind() == StudyKind.PROGRAM) {
+            Map<Integer, ProgramAnalysis.Measured> measured = new TreeMap<>();
+            Map<String, List<ExperimentResult>> resultsByExperiment = ids.isEmpty() ? Map.of()
+                    : results.findByExperimentIdIn(ids).stream()
+                            .collect(Collectors.groupingBy(ExperimentResult::getExperimentId));
+            boolean main = "MAIN".equals(definition.program().kind());
+            for (StudyPoint p : definition.points()) {
+                Experiment e = byPosition.get(p.position());
+                if (e == null) {
+                    continue;
+                }
+                Set<Long> done = completed.getOrDefault(e.getId(), List.of()).stream().map(ExperimentRun::getId)
+                        .collect(Collectors.toSet());
+                List<Double> times = new ArrayList<>();
+                String digest = null;
+                String preview = null;
+                for (ExperimentResult r : resultsByExperiment.getOrDefault(e.getId(), List.of())) {
+                    Map<String, Object> values = r.getSummary() == null ? Map.of() : json.read(r.getSummary(),
+                            Map.class);
+                    if (preview == null) {
+                        Object text = values.get(main ? "outputPreview" : "preview");
+                        preview = text == null ? null : text.toString();
+                    }
+                    if (!done.contains(r.getRunId())) {
+                        continue;
+                    }
+                    Object t = values.get(main ? ("SEQUENTIAL_CPU".equals(p.mode()) ? "programMsTotal"
+                            : "programMsMax") : "programMs");
+                    if (t instanceof Number n && n.doubleValue() >= 0) {
+                        times.add(n.doubleValue());
+                    }
+                    digest = digest == null ? r.getDigest() : digest;
+                }
+                measured.put(p.position(), new ProgramAnalysis.Measured(times, digest, preview,
+                        e.getStatus().isTerminal() && e.getErrorMessage() != null ? e.getErrorMessage() : null));
+            }
+            program = ProgramAnalysis.analyse(definition, points, measured, findings);
+        } else if (definition.kind() == StudyKind.SCALING) {
             scaling = scaling(definition, points, findings);
         } else if (definition.kind() == StudyKind.STRATEGY) {
             Map<Integer, Double> transfer = new TreeMap<>();
@@ -606,7 +675,7 @@ public class StudyService {
                 study.getCreatedAt(), batch == null ? "DELETED" : batch.status(), study.getBatchId(),
                 batch == null ? Map.of() : batch.counts(), definition.repetitions(), definition.warmUpRuns(), complete,
                 coreTime ? AnalysisService.EXECUTION_TIME : AnalysisService.WALL_TIME, points, scaling, complexity,
-                strategy, findings, clock.instant());
+                strategy, program, findings, clock.instant());
     }
 
     private ScalingView scaling(StudyDefinition d, List<PointResult> points, List<Finding> findings) {
@@ -896,7 +965,7 @@ public class StudyService {
         return rows;
     }
 
-    private static SeriesView series(List<PointResult> points, Function<PointResult, Double> value,
+    static SeriesView series(List<PointResult> points, Function<PointResult, Double> value,
             Function<PointResult, Double> cv, ComplexityClass declared,
             String quantity) {
         List<GrowthFit.Point> measured = points.stream().filter(p -> p.size() != null && value.apply(p) != null)
